@@ -2647,24 +2647,35 @@ function buildMyPlan(cfg){
   const tp=t=>fmtT(t)+'/km';
   const deload=w=>{const ph=sched[w-1];if(ph!=='base'&&ph!=='build')return false;let n=0;for(let i=0;i<w;i++)if(sched[i]===ph)n++;return n%4===0};
   PROGS.mine={name:'Mi plan Hyrox',weeks:cfg.weeks,days,level:'Personalizado',mine:1,
-    desc:`Meta ${fmtT(cfg.goal)} el ${fmtD(raceD.getTime()+432e5)}. ${days} días por semana: fuerza todos los días y los miércoles carrera fuerte por repeticiones.`,
+    desc:`Meta ${fmtT(cfg.goal)} el ${fmtD(raceD.getTime()+432e5)}. ${days} días por semana: fuerza pesada con remate Hyrox, y los miércoles repeticiones de carrera fuerte. Simulacros en la fase pico.`,
     build:w=>{
-      const ph=sched[w-1]||'taper',dl=deload(w),tap=ph==='taper';
-      const S=n=>Math.max(tap?2:1,(tap?Math.min(n,2):n)-(dl?1:0)),pct=p=>p-(dl?10:0);
-      const M={base:[3,'8-10',120,70],build:[4,5,150,80],peak:[3,3,180,85],taper:[2,3,150,80]}[ph];
-      const ar={base:10,build:8,peak:6,taper:6}[ph];
+      const ph=sched[w-1]||'taper',dl=deload(w),tap=ph==='taper',pk1=sched.indexOf('peak')+1;
+      const S=n=>Math.max(2,n-(dl?1:0)-(tap?1:0)),pct=p=>p-(dl?10:0);
+      /* fuerza pesada y pocas reps (≥80 % en construcción y pico), luego remate Hyrox bajo fatiga */
+      const M={base:[4,6,150,75],build:[5,4,180,82],peak:[4,3,180,87],taper:[3,2,150,85]}[ph];
+      const ar={base:8,build:6,peak:5,taper:5}[ph],R=Math.max(2,{base:3,build:4,peak:4,taper:2}[ph]-(dl?1:0)),wb=ph==='peak'?30:ph==='build'?25:20;
       const isBar=(k,rm)=>rm==='squat'?PAT.sqBar.includes(k):rm==='deadlift'?PAT.hiBar.includes(k):k==='bench';
       const main=(k,rm)=>!k?null:isBar(k,rm)?lift(k,S(M[0]),M[1],M[2],{rm,pct:pct(M[3]),mul:k==='frontsquat'?.8:1}):lift(k,S(M[0]),repsOf(k,ar),M[2]);
-      const cut=a=>{a=a.filter(Boolean);return tap?a.slice(0,3):a};
+      const plyo=()=>avail('boxjump')?lift('boxjump',S(3),'4',90,{note:'Máxima altura y aterrizaje suave. Calidad, no cansancio.'}):avail('bbj')?lift('bbj',S(3),'5 saltos',90):null;
+      const rem=(t,d,list,cap)=>wodI(t,d,circuit(R,list,cap));
+      const cut=a=>{a=a.filter(Boolean);return tap?[a[0],a[1],a[a.length-1]].filter(Boolean):a};
       const T={
-        A:()=>{const u=new Set(),sq=rp('mine','sqBar',w,0,u)||rp('mine','dbSquat',w,0,u)||'goblet';return {name:'Fuerza · pierna',items:cut([main(sq,'squat'),accL(rp('mine','hingeAcc',w,0,u),S(3),ar,90),accL(rp('mine','single',w,0,u),S(3),ar,90),coreL('mine',w,0)])}},
-        B:()=>{const u=new Set(),hp=rp('mine','hpush',w,0,u)||'pushup';return {name:'Fuerza · tren superior',items:cut([main(hp,'bench'),accL(rp('mine','pull',w,0,u),S(3),ar,90),accL(rp('mine','vpush',w,0,u),S(3),ar,90),accL(rp('mine','pull',w,1,u),S(3),ar,90),accL(rp('mine','arms',w,0,u),S(2),12,60)])}},
-        C:()=>{const u=new Set(),c1=rp('mine','carry',w,0,u)||'sled',c2=rp('mine','carry',w,1,u)||'farmers',pw=rp('mine','power',w,2,u)||'wallball';return {name:'Fuerza · estaciones',items:cut([lift(c1,S(4),repsOf(c1,0),120,{note:'Más pesado que en carrera.'}),lift(c2,S(3),repsOf(c2,0),90,{note:'Más pesado que en carrera.'}),accL(pw,S(3),pw==='wallball'?(ph==='peak'?30:25):12,75),accL(rp('mine','single',w,1,u),S(3),ar,90)])}},
-        D:()=>{const u=new Set(),hk=rp('mine','hiBar',w,0,u)||rp('mine','hinge',w,0,u)||'kbdl';return {name:'Fuerza · bisagra y potencia',items:cut([main(hk,'deadlift'),accL(rp('mine','power',w,0,u),S(3),ar,90),accL(rp('mine',w%2?'vpush':'hpush',w,1,u),S(3),ar,90),accL(rp('mine','pull',w,2,u),S(3),ar,90),coreL('mine',w,1)])}},
-        E:()=>{const u=new Set();return {name:'Fuerza · cuerpo completo',items:cut([accL(rp('mine','dbSquat',w,1,u)||'goblet',S(3),ar,90),accL(rp('mine','dbHinge',w,0,u),S(3),ar,90),accL(rp('mine','dbV',w,0,u),S(3),ar,90),accL(rp('mine','dbPull',w,1,u),S(3),ar,90),coreL('mine',w,2)])}}};
-      const run={base:()=>{const n=[6,8,6,10][(w-1)%4];return wodI(`Repeticiones ${n} × 400 m`,`Fuerte, a ${tp(pc.int)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(dl?Math.round(n*.6):n,'400 m',180),cool()])},
-        build:()=>{const t=[[5,'1 km',360],[6,'800 m',300],[4,'1.2 km',420],[6,'1 km',360]][(w-1)%4];return wodI(`Repeticiones ${dl?3:t[0]} × ${t[1]}`,`Fuerte, a ${tp(pc.thr)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(dl?3:t[0],t[1],t[2]),cool()])},
-        peak:()=>wodI('Repeticiones 3 × 2 km',`A ritmo de competencia, ${tp(pc.race)}.`,[warm(),...runInts(3,'2 km',660),cool()]),
+        A:()=>{const u=new Set(['boxjump']),sq=rp('mine','sqBar',w,0,u)||rp('mine','dbSquat',w,0,u)||'goblet';return {name:'Fuerza · pierna',items:cut([plyo(),main(sq,'squat'),accL(rp('mine','hingeAcc',w,0,u),S(3),ar,90),accL(rp('mine','single',w,0,u),S(3),ar,90),
+          rem('Remate: carrera + lunges',`${R} rondas: 400 m de carrera fuerte y 20 m de sandbag lunges. Practica salir corriendo con las piernas cansadas.`,[['run','400 m'],['lunges','20 m']],240)])}},
+        B:()=>{const u=new Set(),hp=rp('mine','hpush',w,0,u)||'pushup';return {name:'Fuerza · tren superior',items:cut([main(hp,'bench'),accL(rp('mine','pull',w,0,u),S(4),ar,90),accL(rp('mine','vpush',w,0,u),S(3),ar,90),accL(rp('mine','pull',w,1,u),S(3),ar,90),
+          rem('Remate: SkiErg + sled pull',`${R} rondas: 250 m de SkiErg fuerte y 25 m de sled pull con el peso de tu categoría.`,[['ski','250 m'],['pull','25 m']],210)])}},
+        C:()=>{if(ph==='peak'&&w===pk1)return {name:'Simulacro completo',items:[wodI('Simulacro completo','Ensayo general: 8 km y 8 estaciones con tu peso, tu ritmo y tus transiciones.',buildSim('full').blocks)]};
+          if(ph==='peak')return {name:'Medio simulacro',items:[wodI('Medio simulacro (estaciones 5 a 8)','A ritmo de competencia. Mide tu último km.',buildSim('b').blocks)]};
+          const u=new Set(),c1=rp('mine','carry',w,0,u)||'sled',c2=rp('mine','carry',w,1,u)||'farmers';return {name:'Fuerza · estaciones',items:cut([lift(c1,S(4),repsOf(c1,0),120,{note:'Más pesado que en carrera: técnica y fuerza.'}),lift(c2,S(3),repsOf(c2,0),90,{note:'Más pesado que en carrera.'}),accL(rp('mine','single',w,1,u),S(3),ar,90),
+          rem('Remate: wall balls cansado',`${R} rondas: 500 m de remo y ${wb} wall balls sin soltar el balón. Es la estación que más separa a los rápidos.`,[['row','500 m'],['wallball',wb+' reps']],270)])}},
+        D:()=>{const u=new Set(),hk=rp('mine','hiBar',w,0,u)||rp('mine','hinge',w,0,u)||'kbdl';return {name:'Fuerza · bisagra y potencia',items:cut([main(hk,'deadlift'),accL(rp('mine','power',w,0,u),S(3),ar,90),accL(rp('mine',w%2?'vpush':'hpush',w,1,u),S(3),ar,90),accL(rp('mine','pull',w,2,u),S(3),ar,90),
+          rem('Remate: farmers + carrera',`${R} rondas: 100 m de farmers carry pesado y 400 m de carrera a ritmo de competencia.`,[['farmers','100 m'],['run','400 m']],240)])}},
+        E:()=>{const u=new Set();return {name:'Fuerza · cuerpo completo',items:cut([accL(rp('mine','dbSquat',w,1,u)||'goblet',S(3),ar,90),accL(rp('mine','dbHinge',w,0,u),S(3),ar,90),accL(rp('mine','dbV',w,0,u),S(3),ar,90),accL(rp('mine','dbPull',w,1,u),S(3),ar,90),
+          rem('Remate: bici + burpee broad jumps',`${R} rondas: 1 km de bici y 10 burpee broad jumps.`,[['bike','1 km'],['bbj','10 reps']],240)])}}};
+      const run8=ph==='build'||ph==='peak'?[{kind:'round',name:'Último km cansado',dur:420,target:360,steps:[{k:'wallball',amt:`${wb} reps`},{k:'run',amt:'1 km'}]}]:[];
+      const run={base:()=>{const t=[[8,'400 m',180],[6,'800 m',300],[10,'400 m',180],[5,'1 km',360]][(w-1)%4],n=dl?Math.round(t[0]*.6):t[0];return wodI(`Repeticiones ${n} × ${t[1]}`,`Fuerte y parejo, a ${tp(pc.int)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(n,t[1],t[2]),cool()])},
+        build:()=>{const t=[[5,'1 km',360],[6,'800 m',300],[4,'1.2 km',420],[6,'1 km',360]][(w-1)%4],n=dl?3:t[0];return wodI(`Repeticiones ${n} × ${t[1]} + último km`,`Fuerte, a ${tp(pc.thr)}. Al final ${wb} wall balls y 1 km a ritmo de competencia, como el final de la carrera.`,[warm(),...runInts(n,t[1],t[2]),...run8,cool()])},
+        peak:()=>wodI('Repeticiones 3 × 2 km + último km',`A ritmo de competencia, ${tp(pc.race)}. Cierra con ${wb} wall balls y 1 km fuerte.`,[warm(),...runInts(3,'2 km',660),...run8,cool()]),
         taper:()=>wodI('Repeticiones 4 × 400 m',`Rápidos y relajados a ${tp(pc.int)}. Poco volumen, misma intensidad.`,[warm(),...runInts(4,'400 m',180),cool()])}[ph];
       const types=(PLANSTR[dows.length-1]||PLANSTR[3]).slice();
       const out=[];
@@ -2681,7 +2692,7 @@ function planWeekHTML(cfg,pr,sched){
   const rows=[0,1,2,3,4,5,6].map(dw=>{const d=planDate(cfg,w,dw),k=todayKey(d),i=ses.findIndex(x=>x.dow===dw),x=ses[i],done=i>=0&&dm[dkey('mine',w,i+1)];
     const cls=(k===today?' today':'')+(k<today?' past':'')+(done?' done':'');
     if(k===raceK)return `<li class="pday race${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>🏁 Día de la competencia</b><span>Meta ${fmtT(cfg.goal)}. Calentamiento de 15 min y a disfrutar.</span></div></li>`;
-    if(!x)return `<li class="pday rest${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>Descanso</b><span>${k>raceK?'Recuperación después de la competencia.':todayKey(new Date(new Date(raceK+'T00:00:00')-864e5))===k?'Día antes de la competencia: descansa o trota 15 min suave.':dw===6||dw===5?'Descansa o camina 30–40 min suave.':'Descansa, estira y duerme bien.'}</span></div></li>`;
+    if(!x)return `<li class="pday rest${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>Descanso</b><span>${k>raceK?'Recuperación después de la competencia.':dw>=5&&k<raceK?'Opcional: 40–60 min de trote suave (puedes platicar). Es lo que más ayuda a aguantar el final de la carrera.':todayKey(new Date(new Date(raceK+'T00:00:00')-864e5))===k?'Día antes de la competencia: descansa o trota 15 min suave.':dw===6||dw===5?'Descansa o camina 30–40 min suave.':'Descansa, estira y duerme bien.'}</span></div></li>`;
     const run=x.dow===2;
     return `<li class="pday${run?' run':''}${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>${run?'🏃 ':'🏋️ '}${esc(x.name)}</b><span>${esc(x.items.map(it=>it.t==='lift'?`${ST[it.k].name} ${it.sets}×${it.reps}`:it.name).join(' · '))}</span></div>
       <button class="btn${done?'':k===today?' main':''}" type="button" data-plday="${i+1}">${done?'✓ Hecho':k===today?'Empezar':'Ver'}</button></li>`}).join('');
@@ -2689,7 +2700,7 @@ function planWeekHTML(cfg,pr,sched){
     <div><h3 style="margin:0">Semana ${w} de ${cfg.weeks}${w===cw?' · esta semana':''}</h3><span class="status">${dayLbl(a)} – ${dayLbl(z)} · Fase ${PHN[sched[w-1]]}</span></div>
     <button class="btn ghost" type="button" data-plw="1"${w>=cfg.weeks?' disabled':''} aria-label="Semana siguiente">›</button></div>
     <ul class="pweek">${rows}</ul>
-    <p class="status" style="margin:10px 0 0">Fuerza todos los días de entreno y los miércoles repeticiones de carrera fuerte. Si un día no puedes, muévelo al siguiente día libre.</p></section>`;
+    <p class="status" style="margin:10px 0 0">Cada día de fuerza empieza pesado y termina con un remate Hyrox corto (estación o carrera con las piernas cansadas). Los miércoles, repeticiones de carrera fuerte. Si un día no puedes, muévelo al siguiente día libre.</p></section>`;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-plw]');if(b){PLANWK=Math.min(MYPLAN.weeks,Math.max(1,PLANWK+ +b.dataset.plw));renderPlan();return}
   const d=e.target.closest('[data-plday]');if(d){openSession('mine',PLANWK,+d.dataset.plday)}});
@@ -2750,9 +2761,10 @@ const SCI=[
   {t:'Fuerza: pesado, pocas series, sin llegar al fallo',d:'La guía 2026 del Colegio Americano de Medicina del Deporte (ACSM) recomienda para fuerza cargas de 80 % o más de tu máximo, 2–3 series por ejercicio, al menos 2 veces por semana y al inicio del entreno. Para músculo, 10 o más series por grupo muscular a la semana. Llegar al fallo no es necesario.',a:'Tu plan usa porcentajes de tu 1RM, deja 1–2 repeticiones en reserva y pone la fuerza al principio.',s:[['Resumen ACSM 2026 (Medical News Today)','https://www.medicalnewstoday.com/articles/new-resistance-training-guidelines-debunk-myths-stronger-muscles-strength-size'],['NFPT sobre la guía ACSM 2026','https://nfpt.com/resistance-training-as-the-engine-of-performance-what-the-2026-acsm-position-stand-means-for-strength-energy-and-real-world-function/']]},
   {t:'Cómo combinar fuerza y cardio',d:'Una revisión de 17 metaanálisis (2026) recomienda hacer la fuerza antes que el cardio cuando quieres ganar fuerza, separar unas 3 horas si van el mismo día y controlar el volumen de cardio. Correr interfiere menos con la fuerza de pierna que la bici.',a:'Los días de fuerza van primero y el cardio intenso queda en otro día.',s:[['Umbrella review sobre entrenamiento concurrente, 2026','https://www.fisiologiadelejercicio.com/wp-content/uploads/2026/03/Maximizing-Adaptations-in-Concurrent-Training.pdf']]},
   {t:'Pocas sesiones duras, el resto suave',d:'Un metaanálisis de 2025 no encontró diferencias claras entre entrenamiento polarizado y piramidal. Lo práctico: 1–2 sesiones exigentes por semana y la mayoría del trabajo restante suave.',a:'Cada semana tienes una sesión de calidad de carrera, una específica de Hyrox y, si entrenas 4 días o más, zona 2 suave.',s:[['Resumen de investigación 2024–2026','https://www.sensai.fit/blog/polarized-vs-threshold-vs-pyramidal-training-intensity-distribution']]},
+  {t:'Lo más nuevo (julio 2026)',d:'Una revisión de 11 estudios de 2025–2026 concluye que la carrera es lo que más se relaciona con el tiempo final, pero sled push, sled pull, farmers carry y wall balls separan a los rápidos de los lentos. En el top 50 Pro el tiempo bajó 20.8 % de 2018 a 2024; donde más mejoraron fue en wall balls, sled pull, farmers y el último km.',a:'Por eso cada día de fuerza termina con un remate en esas estaciones o corriendo cansado, y los miércoles en construcción y pico cierras con wall balls y 1 km fuerte.',s:[['Tibana et al., revisión Hyrox 2026 (preprint)','https://www.preprints.org/manuscript/202607.1912']]},
   {t:'Descarga antes de competir',d:'Un metaanálisis en atletas de resistencia encontró que una descarga de hasta 3 semanas, bajando 41–60 % el volumen y manteniendo la intensidad, mejora el rendimiento.',a:'Tus últimas 1–2 semanas bajan el volumen y conservan series rápidas.',s:[['Wang et al., metaanálisis de tapering 2023','https://pmc.ncbi.nlm.nih.gov/articles/PMC10171681/']]}
 ];
-function scienceHTML(){return `<section style="margin-bottom:16px"><div class="bhead" style="margin-bottom:10px"><h3>Lo que dice la ciencia</h3><span class="status">Revisado octubre 2026</span></div><div class="sci">${SCI.map(c=>`<article class="card"><h3 style="font-size:14px">${esc(c.t)}</h3><p>${esc(c.d)}</p><p class="sciapp">${esc(c.a)}</p><p class="scisrc">${c.s.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p></article>`).join('')}</div></section>`}
+function scienceHTML(){return `<section style="margin-bottom:16px"><div class="bhead" style="margin-bottom:10px"><h3>Lo que dice la ciencia</h3><span class="status">Revisado noviembre 2026</span></div><div class="sci">${SCI.map(c=>`<article class="card"><h3 style="font-size:14px">${esc(c.t)}</h3><p>${esc(c.d)}</p><p class="sciapp">${esc(c.a)}</p><p class="scisrc">${c.s.map(([n,u])=>`<a href="${u}" target="_blank" rel="noopener">${esc(n)}</a>`).join(' · ')}</p></article>`).join('')}</div></section>`}
 
 /* ---------- biblioteca por parte del cuerpo ---------- */
 const LIB={

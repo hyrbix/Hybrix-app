@@ -383,6 +383,14 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .aifab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--teal);border-radius:999px;padding:6px 16px 6px 6px;color:var(--ink);font:inherit;font-weight:800;font-size:14px;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .aifab img{width:38px;height:38px;border-radius:50%;background:#0E1720}
 body:has(#player:not([hidden])) .aifab,body:has(#how:not([hidden])) .aifab,body:has(#aiPanel:not([hidden])) .aifab,body:has(#sess:not([hidden])) .aifab{display:none}
+.pwnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;text-align:center}.pwnav .btn{min-width:44px;font-size:22px;padding:6px 12px}
+.pweek{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.pday{display:flex;align-items:center;gap:12px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:10px 12px}
+.pday.run{border-left-color:var(--warn)}.pday.rest{border-left-color:var(--line);opacity:.75}.pday.race{border-left-color:var(--teal);background:rgba(111,194,183,.12)}
+.pday.today{box-shadow:0 0 0 2px var(--teal)}.pday.past:not(.done){opacity:.6}.pday.done .pdt b{color:var(--teal)}
+.pdd{width:50px;flex:none;display:flex;flex-direction:column;text-align:center}.pdd b{font-size:15px;text-transform:uppercase;letter-spacing:.06em}.pdd span{font-size:12px;color:var(--mute)}
+.pdt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}.pdt b{font-size:14.5px}.pdt span{font-size:12.5px;color:var(--mute);line-height:1.4}
+.pday .btn{flex:none;padding:8px 12px;font-size:13px}
 .ubtn{background:none;border:none;padding:0;cursor:pointer;border-radius:50%;flex:none}
 .uav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--panel2);border:2px solid var(--teal);color:var(--teal);font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:.04em}
 .uav.big{width:56px;height:56px;font-size:20px;flex:none}
@@ -1899,7 +1907,7 @@ function renderProgDetail(el){
   ${(()=>{const c=progCycle(PRGSEL),all=doneCount(PRGSEL)>=pr.weeks*pr.days,gym=GYMPROG&&GYMPROG.progId===PRGSEL;return `<div class="cycbar"><span>Ciclo ${c+1}${c?' · ejercicios distintos al ciclo anterior':''}</span>${all&&!gym&&!pr.mine?`<button class="btn main" type="button" id="prgNextCyc">Empezar ciclo ${c+2} con ejercicios nuevos</button>`:''}</div>`})()}
   <div class="weeks">${Array.from({length:pr.weeks},(_,i)=>{const w=i+1,c=Array.from({length:pr.days},(_,d)=>dm[dkey(PRGSEL,w,d+1)]).filter(Boolean).length;return `<button type="button" data-w="${w}" aria-pressed="${w===PRGWEEK}" class="${c===pr.days?'full':''}">S${w}${c===pr.days?' ✓':''}</button>`}).join('')}</div>
   <div class="days">${days.map((d,di)=>{const k=dkey(PRGSEL,PRGWEEK,di+1),done=dm[k];
-    return `<div class="day${done?' done':''}"><div class="bhead" style="margin:0"><h3>Día ${di+1}</h3>${done?`<span class="donetag">✓ ${fmtD(done)}</span>`:''}</div><div style="font-weight:700">${esc(d.name)}</div>
+    return `<div class="day${done?' done':''}"><div class="bhead" style="margin:0"><h3>${esc(d.when||'Día '+(di+1))}</h3>${done?`<span class="donetag">✓ ${fmtD(done)}</span>`:''}</div><div style="font-weight:700">${esc(d.name)}</div>
     <ul>${d.items.map(it=>it.t==='lift'?`<li><span>${esc(ST[it.k].name)}</span><span>${it.sets} × ${esc(it.reps)}</span></li>`:`<li><span>${esc(it.name)}</span><span>Con reloj</span></li>`).join('')}</ul>
     <button class="btn ${done?'':'main'}" type="button" data-day="${di+1}">${done?'Repetir sesión':'Empezar sesión'}</button></div>`}).join('')}</div>`;
 }
@@ -2628,40 +2636,63 @@ function planSchedule(cfg){
 }
 function planPaces(goal){const km=goal*PSH.run/PSUM/8;return {race:km,thr:km-12,int:km-25,easy:km+70}}
 function weakStation(){const sims=fullSims();if(!sims.length)return null;const last=sims[sims.length-1],L=simParts(last);let w=null,wr=0;PST.forEach(k=>{const r=L[k]/(PSH[k]/PSUM*last.total);if(r>wr){wr=r;w=k}});return w}
+const DOWN=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const PLANDOWS={3:[0,2,4],4:[0,1,2,4],5:[0,1,2,3,4],6:[0,1,2,3,4,5]};
+const PLANSTR={2:['A','D'],3:['A','B','C'],4:['A','B','C','D'],5:['A','B','C','D','E']};
+const monday=at=>{const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d};
+function planDate(cfg,w,dow){const d=monday(cfg.start);d.setDate(d.getDate()+(w-1)*7+dow);return d}
+const dayLbl=(d,long)=>`${long?DOWN[(d.getDay()+6)%7]:DOWN[(d.getDay()+6)%7].slice(0,3)} ${d.getDate()} ${d.toLocaleDateString('es-MX',{month:'short'}).replace('.','')}`;
 function buildMyPlan(cfg){
-  const sched=planSchedule(cfg),pc=planPaces(cfg.goal),weak=weakStation(),days=cfg.days;
+  const sched=planSchedule(cfg),pc=planPaces(cfg.goal),days=cfg.days,dows=PLANDOWS[days]||PLANDOWS[4],raceD=new Date(cfg.race+'T00:00:00');
   const tp=t=>fmtT(t)+'/km';
-  const z2=(m,erg)=>({kind:'timed',name:'Zona 2',dur:m*60,steps:[{k:erg||'run',amt:erg?`${m} min suave`:`${m} min a ${tp(pc.easy)}`,dur:m*60}]});
   const deload=w=>{const ph=sched[w-1];if(ph!=='base'&&ph!=='build')return false;let n=0;for(let i=0;i<w;i++)if(sched[i]===ph)n++;return n%4===0};
   PROGS.mine={name:'Mi plan Hyrox',weeks:cfg.weeks,days,level:'Personalizado',mine:1,
-    desc:`Meta ${fmtT(cfg.goal)} el ${fmtD(new Date(cfg.race+'T12:00:00').getTime())}. ${days} días por semana. Cambia cada semana según la fase.`,
+    desc:`Meta ${fmtT(cfg.goal)} el ${fmtD(raceD.getTime()+432e5)}. ${days} días por semana: fuerza todos los días y los miércoles carrera fuerte por repeticiones.`,
     build:w=>{
-      const ph=sched[w-1]||'taper',dl=deload(w),last=w===cfg.weeks;
-      const S=(n)=>Math.max(1,n-(dl?1:0)),pct=p=>p-(dl?10:0);
-      const um=new Set(),sqk=rp('mine','sqBar',w,0,um)||'goblet',hk=rp('mine','hinge',w,0,um)||'kbdl',pu=rp('mine',w%2?'vpush':'hpush',w,0,um)||'pushup',pl=rp('mine','pull',w,0,um)||'dbrow',sg=rp('mine','single',w,0,um),pw=rp('mine','power',w,0,um);
-      const str={base:[[3,'8-10',120,70],[3,8,120,70]],build:[[4,5,150,80],[4,5,150,80]],peak:[[3,3,180,85],[3,3,180,85]],taper:[[2,3,150,80],[2,3,150,80]]}[ph];
-      const fz={name:`Fuerza${ph==='base'?' general':ph==='build'?' pesada':ph==='peak'?' de mantenimiento':' ligera'}`,items:[
-        lift(sqk,S(str[0][0]),str[0][1],str[0][2],PAT.sqBar.includes(sqk)?{rm:'squat',pct:pct(str[0][3]),mul:sqk==='frontsquat'?.8:1}:{}),
-        lift(hk,S(str[1][0]),PAT.hiBar.includes(hk)?str[1][1]:repsOf(hk,ph==='base'?10:8),str[1][2],PAT.hiBar.includes(hk)?{rm:'deadlift',pct:pct(str[1][3])}:{})].concat(ph==='taper'?[]:[accL(pu,S(3),ph==='base'?10:6,90),accL(pl,S(3),10,90),coreL('mine',w,0)])
-        .concat(ph==='base'||ph==='build'?[accL(sg,S(3),ph==='base'?10:8,90),accL(pw,S(3),ph==='base'?10:8,75),finGen('mine',w,um)]:[]).filter(Boolean)};
-      const runQ=ph==='base'||ph==='build'?()=>motorGen('mine',w,ph==='build'?'pro':'base',dl):null;const runQ0={base:()=>{const n=[6,8,6,10][(w-1)%4];return wodI(`Intervalos ${n} × 400 m`,`A ${tp(pc.int)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(dl?Math.round(n*.6):n,'400 m',180),cool()])},
-        build:()=>{const n=[4,5,4,6][(w-1)%4];return wodI(`Umbral ${n} × 1 km`,`A ${tp(pc.thr)}, bloques de 6 min.`,[warm(),...runInts(dl?3:n,'1 km',360),cool()])},
-        peak:()=>wodI('Ritmo de carrera 3 × 2 km',`A ${tp(pc.race)}, ritmo de competencia.`,[warm(),...runInts(3,'2 km',660),cool()]),
-        taper:()=>wodI('Activación 4 × 400 m',`Rápidos y relajados a ${tp(pc.int)}. Poco volumen, misma intensidad.`,[warm(),...runInts(4,'400 m',180),cool()])}[ph];
-      const runW=(w%2===0&&runQ)?runQ():runQ0();
-      const wk=weak?[['run','1 km'],[weak,PSTAMT[weak].replace(/\d+/,m=>String(Math.round(+m/2)))]]:null;
-      const hy={base:()=>wodI('Carrera comprometida',`${dl?3:4} rondas de 1 km + una estación${weak?`, con énfasis en ${ST[weak].name}`:''}.`,weak&&w%2?circuit(dl?3:4,wk,480):compromised(dl?3:4,w*3,480)),
-        build:()=>wodI('Carrera comprometida',`${dl?3:6} rondas de 1 km a ${tp(pc.race)} + estación.`,compromised(dl?3:6,w*2,450)),
-        peak:()=>w===sched.indexOf('peak')+1?wodI('Simulacro completo','Ensayo general: equipo, ritmo y transiciones como el día de la carrera.',buildSim('full').blocks):wodI('Medio simulacro 5–8','A ritmo de competencia.',buildSim('b').blocks),
-        taper:()=>last?wodI('Shakeout antes de la carrera','15 min suave y 2 rondas cortas de estación para soltar.',[z2(15),...circuit(2,[['run','400 m'],['wallball','10 reps']],240)]):wodI('Medio simulacro ligero','4 km con estaciones 1–4 al 80 %.',buildSim('a').blocks)}[ph]();
-      const out=[fz,{name:'Carrera de calidad',items:[runW]},{name:'Hyrox específico',items:[hy]}];
-      if(days>=4)out.push({name:'Motor suave (zona 2)',items:[wodI('Zona 2',ph==='taper'?'20 min suave.':`Ritmo cómodo, puedes platicar. Alterna correr con ${w%2?'remo':'SkiErg'} para cuidar las piernas.`,[z2(ph==='taper'?20:ph==='base'?40:45,w%2&&ph!=='taper'?'row':null)])]});
-      if(days>=5){const u5=new Set(),c1=rp('mine','carry',w,0,u5)||'sled',c2=rp('mine','carry',w,1,u5)||'farmers',pw5=rp('mine','power',w,2,u5)||'wallball',sg5=rp('mine','single',w,1,u5);
-        out.push({name:'Fuerza-resistencia de estaciones',items:[lift(c1,S(4),repsOf(c1,0),120,{note:'Más pesado que en carrera.'}),lift(c2,S(3),repsOf(c2,0),90),accL(pw5,S(3),pw5==='wallball'?(ph==='peak'?30:25):12,60),accL(sg5,S(3),10,75)].filter(Boolean)})}
+      const ph=sched[w-1]||'taper',dl=deload(w),tap=ph==='taper';
+      const S=n=>Math.max(tap?2:1,(tap?Math.min(n,2):n)-(dl?1:0)),pct=p=>p-(dl?10:0);
+      const M={base:[3,'8-10',120,70],build:[4,5,150,80],peak:[3,3,180,85],taper:[2,3,150,80]}[ph];
+      const ar={base:10,build:8,peak:6,taper:6}[ph];
+      const isBar=(k,rm)=>rm==='squat'?PAT.sqBar.includes(k):rm==='deadlift'?PAT.hiBar.includes(k):k==='bench';
+      const main=(k,rm)=>!k?null:isBar(k,rm)?lift(k,S(M[0]),M[1],M[2],{rm,pct:pct(M[3]),mul:k==='frontsquat'?.8:1}):lift(k,S(M[0]),repsOf(k,ar),M[2]);
+      const cut=a=>{a=a.filter(Boolean);return tap?a.slice(0,3):a};
+      const T={
+        A:()=>{const u=new Set(),sq=rp('mine','sqBar',w,0,u)||rp('mine','dbSquat',w,0,u)||'goblet';return {name:'Fuerza · pierna',items:cut([main(sq,'squat'),accL(rp('mine','hingeAcc',w,0,u),S(3),ar,90),accL(rp('mine','single',w,0,u),S(3),ar,90),coreL('mine',w,0)])}},
+        B:()=>{const u=new Set(),hp=rp('mine','hpush',w,0,u)||'pushup';return {name:'Fuerza · tren superior',items:cut([main(hp,'bench'),accL(rp('mine','pull',w,0,u),S(3),ar,90),accL(rp('mine','vpush',w,0,u),S(3),ar,90),accL(rp('mine','pull',w,1,u),S(3),ar,90),accL(rp('mine','arms',w,0,u),S(2),12,60)])}},
+        C:()=>{const u=new Set(),c1=rp('mine','carry',w,0,u)||'sled',c2=rp('mine','carry',w,1,u)||'farmers',pw=rp('mine','power',w,2,u)||'wallball';return {name:'Fuerza · estaciones',items:cut([lift(c1,S(4),repsOf(c1,0),120,{note:'Más pesado que en carrera.'}),lift(c2,S(3),repsOf(c2,0),90,{note:'Más pesado que en carrera.'}),accL(pw,S(3),pw==='wallball'?(ph==='peak'?30:25):12,75),accL(rp('mine','single',w,1,u),S(3),ar,90)])}},
+        D:()=>{const u=new Set(),hk=rp('mine','hiBar',w,0,u)||rp('mine','hinge',w,0,u)||'kbdl';return {name:'Fuerza · bisagra y potencia',items:cut([main(hk,'deadlift'),accL(rp('mine','power',w,0,u),S(3),ar,90),accL(rp('mine',w%2?'vpush':'hpush',w,1,u),S(3),ar,90),accL(rp('mine','pull',w,2,u),S(3),ar,90),coreL('mine',w,1)])}},
+        E:()=>{const u=new Set();return {name:'Fuerza · cuerpo completo',items:cut([accL(rp('mine','dbSquat',w,1,u)||'goblet',S(3),ar,90),accL(rp('mine','dbHinge',w,0,u),S(3),ar,90),accL(rp('mine','dbV',w,0,u),S(3),ar,90),accL(rp('mine','dbPull',w,1,u),S(3),ar,90),coreL('mine',w,2)])}}};
+      const run={base:()=>{const n=[6,8,6,10][(w-1)%4];return wodI(`Repeticiones ${n} × 400 m`,`Fuerte, a ${tp(pc.int)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(dl?Math.round(n*.6):n,'400 m',180),cool()])},
+        build:()=>{const t=[[5,'1 km',360],[6,'800 m',300],[4,'1.2 km',420],[6,'1 km',360]][(w-1)%4];return wodI(`Repeticiones ${dl?3:t[0]} × ${t[1]}`,`Fuerte, a ${tp(pc.thr)}. Lo que sobre del bloque es descanso.`,[warm(),...runInts(dl?3:t[0],t[1],t[2]),cool()])},
+        peak:()=>wodI('Repeticiones 3 × 2 km',`A ritmo de competencia, ${tp(pc.race)}.`,[warm(),...runInts(3,'2 km',660),cool()]),
+        taper:()=>wodI('Repeticiones 4 × 400 m',`Rápidos y relajados a ${tp(pc.int)}. Poco volumen, misma intensidad.`,[warm(),...runInts(4,'400 m',180),cool()])}[ph];
+      const types=(PLANSTR[dows.length-1]||PLANSTR[3]).slice();
+      const out=[];
+      dows.forEach(dw=>{const d=planDate(cfg,w,dw);if(d>=raceD||raceD-d<=864e5*1.5)return;
+        const ses=dw===2?{name:'Carrera fuerte',items:[run()]}:T[types.shift()]();ses.dow=dw;ses.when=dayLbl(d,true);ses.date=todayKey(d);out.push(ses)});
       return out;
     }};
   return PROGS.mine;
 }
+let PLANWK=0;
+function planWeekHTML(cfg,pr,sched){
+  const cw=curWeek('mine');if(!PLANWK||PLANWK>cfg.weeks)PLANWK=cw;const w=PLANWK,ses=pr.build(w),dm=doneMap('mine'),today=todayKey(),raceK=cfg.race;
+  const a=planDate(cfg,w,0),z=planDate(cfg,w,6);
+  const rows=[0,1,2,3,4,5,6].map(dw=>{const d=planDate(cfg,w,dw),k=todayKey(d),i=ses.findIndex(x=>x.dow===dw),x=ses[i],done=i>=0&&dm[dkey('mine',w,i+1)];
+    const cls=(k===today?' today':'')+(k<today?' past':'')+(done?' done':'');
+    if(k===raceK)return `<li class="pday race${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>🏁 Día de la competencia</b><span>Meta ${fmtT(cfg.goal)}. Calentamiento de 15 min y a disfrutar.</span></div></li>`;
+    if(!x)return `<li class="pday rest${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>Descanso</b><span>${k>raceK?'Recuperación después de la competencia.':todayKey(new Date(new Date(raceK+'T00:00:00')-864e5))===k?'Día antes de la competencia: descansa o trota 15 min suave.':dw===6||dw===5?'Descansa o camina 30–40 min suave.':'Descansa, estira y duerme bien.'}</span></div></li>`;
+    const run=x.dow===2;
+    return `<li class="pday${run?' run':''}${cls}"><div class="pdd"><b>${DOWN[dw].slice(0,3)}</b><span>${dayLbl(d).slice(4)}</span></div><div class="pdt"><b>${run?'🏃 ':'🏋️ '}${esc(x.name)}</b><span>${esc(x.items.map(it=>it.t==='lift'?`${ST[it.k].name} ${it.sets}×${it.reps}`:it.name).join(' · '))}</span></div>
+      <button class="btn${done?'':k===today?' main':''}" type="button" data-plday="${i+1}">${done?'✓ Hecho':k===today?'Empezar':'Ver'}</button></li>`}).join('');
+  return `<section class="card" style="margin-bottom:16px"><div class="pwnav"><button class="btn ghost" type="button" data-plw="-1"${w<=1?' disabled':''} aria-label="Semana anterior">‹</button>
+    <div><h3 style="margin:0">Semana ${w} de ${cfg.weeks}${w===cw?' · esta semana':''}</h3><span class="status">${dayLbl(a)} – ${dayLbl(z)} · Fase ${PHN[sched[w-1]]}</span></div>
+    <button class="btn ghost" type="button" data-plw="1"${w>=cfg.weeks?' disabled':''} aria-label="Semana siguiente">›</button></div>
+    <ul class="pweek">${rows}</ul>
+    <p class="status" style="margin:10px 0 0">Fuerza todos los días de entreno y los miércoles repeticiones de carrera fuerte. Si un día no puedes, muévelo al siguiente día libre.</p></section>`;
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-plw]');if(b){PLANWK=Math.min(MYPLAN.weeks,Math.max(1,PLANWK+ +b.dataset.plw));renderPlan();return}
+  const d=e.target.closest('[data-plday]');if(d){openSession('mine',PLANWK,+d.dataset.plday)}});
 function planStatus(cfg){
   const sims=fullSims().filter(s=>s.at>=cfg.start),cur=sims.length?sims[sims.length-1].total:cfg.est0;
   const w=Math.min(cfg.weeks,Math.max(1,Math.floor((Date.now()-cfg.start)/6048e5)+1));
@@ -2675,7 +2706,7 @@ function renderPlan(){
   const form=`<section class="card" style="margin-bottom:16px"><h3>${cfg?'Cambiar mi plan':'Arma tu plan'}</h3><p class="lede" style="font-size:13px">Dime cuándo es tu competencia y qué tiempo quieres hacer. La app arma tus semanas por fases y se ajusta con tus simulacros.</p>
     <form id="planForm" class="rform"><label for="plRace">Fecha de la competencia<input type="date" id="plRace" value="${cfg?cfg.race:MYCOMP?MYCOMP.date:addDays(todayKey(),84)}"></label>
     <label for="plGoal">Tiempo meta<input type="text" id="plGoal" data-tm inputmode="numeric" value="${cfg?fmtT(cfg.goal):GOAL?fmtT(GOAL):''}" placeholder="1:15:00"></label>
-    <label for="plDays">Días por semana<select id="plDays">${[3,4,5].map(d=>`<option value="${d}"${(cfg?cfg.days:4)===d?' selected':''}>${d} días</option>`).join('')}</select></label>
+    <label for="plDays">Días por semana<select id="plDays">${[3,4,5,6].map(d=>`<option value="${d}"${(cfg?cfg.days:4)===d?' selected':''}>${d} días (${PLANDOWS[d].map(x=>DOWN[x].slice(0,3)).join(', ')})</option>`).join('')}</select></label>
     <label for="plCur">Tu tiempo actual${lastSim?' (tu último simulacro)':' estimado'}<input type="text" id="plCur" data-tm inputmode="numeric" value="${cfg?fmtT(cfg.est0):lastSim?fmtT(lastSim):PROFILE&&PROFILE.k5?fmtT(estFrom5k(PROFILE.k5,PROFILE.level)):''}" placeholder="1:25:00"></label>
     <div class="actions" style="margin-top:0"><button class="btn main" type="submit">${cfg?'Recalcular plan':'Crear mi plan'}</button><span class="status" id="plSt" role="status"></span></div></form>
     ${!lastSim?'<p class="status" style="margin:8px 0 0">¿No sabes tu tiempo actual? Pon tu tiempo de 5 km en tu perfil y la app lo estima.</p>':''}</section>`;
@@ -2684,7 +2715,7 @@ function renderPlan(){
   const gap=(cfg.est0-cfg.goal)/cfg.est0,maxImp=Math.min(.15,cfg.weeks*.012),warn=gap>maxImp;
   el.innerHTML=compBanner()+`<section class="card plancard" style="margin-bottom:16px">
     <div class="planhead"><div><div class="eyebrow" style="font-size:13px">Semana ${st.w} de ${cfg.weeks} · Fase ${PHN[sched[st.w-1]]}</div><h2>${daysLeft>0?`Faltan ${daysLeft} días`:daysLeft===0?'Hoy es la competencia':'La competencia ya pasó'}</h2><p class="lede">${esc(PHD[sched[st.w-1]])}</p></div>
-      <button class="btn main" type="button" id="plOpen">Ver mi semana</button></div>
+      <button class="btn main" type="button" id="plOpen">Ver todo el plan</button></div>
     <div class="phbar">${sched.map((p,i)=>`<i class="ph-${p}${i+1===st.w?' cur':''}${i+1<st.w?' past':''}" title="Semana ${i+1}: ${PHN[p]}"></i>`).join('')}</div>
     <div class="phleg">${['base','build','peak','taper'].filter(p=>sched.includes(p)).map(p=>`<span><i class="ph-${p}"></i>${PHN[p]} · ${sched.filter(x=>x===p).length} sem</span>`).join('')}</div>
     <div class="pacestats" style="margin-top:16px"><div><span>Meta</span><b>${fmtT(cfg.goal)}</b></div><div><span>${st.fromSim?'Último simulacro':'Nivel estimado'}</span><b>${fmtT(st.cur)}</b></div><div><span>Esperado esta semana</span><b>${fmtT(st.exp)}</b></div><div><span>Estado</span><b class="${st.state[0]==='warn'?'warnt':st.state[0]==='ok'?'okt':''}" style="font-size:20px">${st.state[1]}</b></div></div>
@@ -2695,8 +2726,7 @@ function renderPlan(){
       <tr><td>Ritmo de competencia</td><td>${fmtT(pc.race)}/km</td></tr><tr><td>Umbral (series de 1 km)</td><td>${fmtT(pc.thr)}/km</td></tr><tr><td>Intervalos (400 m)</td><td>${fmtT(pc.int)}/km</td></tr><tr><td>Zona 2 (suave)</td><td>${fmtT(pc.easy)}/km</td></tr></tbody></table></div></section>
     <section class="card"><h3>Metas por estación</h3><div class="tscroll"><table class="ptable" style="min-width:0"><tbody>${PST.map(k=>`<tr${k===weak?' class="hot"':''}><td>${esc(ST[k].name)}${k===weak?' · tu estación débil':''}</td><td>${fmtT(PSH[k]/PSUM*cfg.goal)}</td></tr>`).join('')}</tbody></table></div></section>
   </div>
-  <section class="card" style="margin-bottom:16px"><h3>Cómo es tu semana</h3><ul class="planlist">${pr.build(st.w).map((d,i)=>`<li><span class="pd">Día ${i+1}</span><span class="pt">${esc(d.name)}: ${esc(d.items.map(it=>it.t==='lift'?ST[it.k].name:it.name).join(', '))}</span></li>`).join('')}</ul>
-    <p class="status" style="margin:10px 0 0">${cfg.days===3?'Sugerido: lunes, miércoles y viernes.':cfg.days===4?'Sugerido: lunes, martes, jueves y sábado.':'Sugerido: lunes a viernes, descansa fin de semana o haz zona 2 el domingo.'} Si haces fuerza y carrera el mismo día, primero la fuerza o sepáralas unas 3 horas.</p></section>
+  ${planWeekHTML(cfg,pr,sched)}
   ${form}${scienceHTML()}`;
 }
 document.addEventListener('submit',async e=>{if(e.target.id!=='planForm')return;e.preventDefault();const st=$('#plSt');
@@ -2705,7 +2735,8 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='planForm')return;
   if(!race||wks<4){st.className='status err';st.textContent='La competencia debe ser en 4 semanas o más.';return}
   if(!(goal>=2700&&goal<=10800)){st.className='status err';st.textContent='Escribe tu tiempo meta, por ejemplo 1:15:00.';return}
   if(!(cur>=2700&&cur<=12600)){st.className='status err';st.textContent='Escribe tu tiempo actual, por ejemplo 1:25:00.';return}
-  const cfg={race,goal,days,est0:cur,weeks:Math.min(24,wks),start:Date.now()-((new Date().getDay()+6)%7)*864e5,at:Date.now()};
+  const st0=monday(Date.now()).getTime(),wk2=Math.floor((new Date(race+'T00:00:00')-st0)/6048e5)+1;
+  const cfg={race,goal,days,est0:cur,weeks:Math.min(24,wk2),start:st0,at:Date.now()};PLANWK=0;
   MYPLAN=cfg;lsSet('myplan',cfg);GOAL=goal;lsSet('goal',goal);buildMyPlan(cfg);
   PSTATE.done=PSTATE.done||{};delete PSTATE.done.mine;lsSet('pstate',PSTATE);
   if(DB&&UID){try{await DB.doc(`data/users/${UID}/plan`).set(cfg)}catch(err){}}

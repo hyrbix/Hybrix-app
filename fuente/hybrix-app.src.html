@@ -54,6 +54,7 @@ h3{font-family:var(--display);font-weight:700;font-size:15px;letter-spacing:.1em
 .seg-ctl{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;flex-wrap:wrap}
 .seg-ctl button{background:var(--panel);border:none;padding:10px 16px;font-family:var(--num);font-weight:700;font-size:18px;cursor:pointer;color:var(--mute)}
 .seg-ctl button[aria-pressed=true]{background:var(--teal);color:var(--on-teal)}
+.gsub{margin-bottom:16px}.gsub button{font-family:var(--body);font-size:15px;letter-spacing:.5px;padding:10px 18px}
 .field{display:flex;flex-direction:column;gap:8px}
 .flabel{font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 .empty{border:1px dashed var(--line);border-radius:10px;padding:28px;text-align:center;color:var(--mute)}
@@ -375,6 +376,32 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .aifab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:60;display:flex;align-items:center;gap:8px;background:var(--panel);border:1px solid var(--teal);border-radius:999px;padding:6px 16px 6px 6px;color:var(--ink);font:inherit;font-weight:800;font-size:14px;letter-spacing:.04em;cursor:pointer;box-shadow:0 8px 24px rgba(0,0,0,.45)}
 .aifab img{width:38px;height:38px;border-radius:50%;background:#0E1720}
 body:has(#player:not([hidden])) .aifab,body:has(#how:not([hidden])) .aifab,body:has(#aiPanel:not([hidden])) .aifab,body:has(#sess:not([hidden])) .aifab{display:none}
+.ubtn{background:none;border:none;padding:0;cursor:pointer;border-radius:50%;flex:none}
+.uav{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;background:var(--panel2);border:2px solid var(--teal);color:var(--teal);font-family:var(--display);font-weight:800;font-size:16px;letter-spacing:.04em}
+.uav.big{width:56px;height:56px;font-size:20px;flex:none}
+.top{flex-wrap:nowrap}
+.umbox{padding:0;gap:0}
+.umhead{display:flex;align-items:center;gap:14px;padding:16px 16px 14px;border-bottom:1px solid var(--line)}
+.umwho{flex:1;min-width:0;display:flex;flex-direction:column}.umwho b{font-family:var(--display);font-size:19px;letter-spacing:.03em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.umwho span{color:var(--mute);font-size:13px}
+.umscroll{overflow-y:auto;flex:1;padding:14px 16px calc(20px + env(safe-area-inset-bottom))}
+.umstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.umstats div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}
+.umstats b{display:block;font-family:var(--num);font-size:24px;color:var(--teal);line-height:1.1}.umstats span{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.umcomp{display:flex;align-items:center;gap:12px;background:var(--teal);color:var(--on-teal);border-radius:10px;padding:10px 14px;margin-bottom:12px;cursor:pointer;border:none;width:100%;text-align:left;font:inherit}
+.umcomp b{font-family:var(--num);font-size:28px;line-height:1}.umcomp span{font-size:13px;font-weight:600}
+.umsec{margin-top:14px}.umt{font-size:11px;text-transform:uppercase;letter-spacing:.14em;color:var(--mute);margin:0 0 6px 2px}
+.umrow{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
+.umrow>summary,a.umrow,button.umrow,label.umrow{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;width:100%;text-align:left;color:var(--ink);font:inherit;text-decoration:none}
+.umrow>summary::-webkit-details-marker{display:none}
+.umrow>summary::marker{content:''}
+.umrow b{flex:1;font-weight:600;font-size:15px}.umrow em{font-style:normal;color:var(--mute);font-size:13px}.umrow i{font-style:normal;color:var(--mute);font-size:20px;line-height:1}
+.umrow[open]>summary i{transform:rotate(90deg)}.umrow[open]{padding:0 14px 6px}.umrow[open]>summary{padding-inline:0}
+.umrow .cnt{background:var(--teal);color:var(--on-teal);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
+.umsel select{padding:7px 10px}
+.umrow .rform{padding-bottom:10px}
+.umfoot{color:var(--mute);font-size:12px;text-align:center;margin:18px 0 0}
+.umnote{font-size:13px;color:var(--mute);padding:0 0 10px;line-height:1.5}.umnote ol{margin:4px 0 0 18px;padding:0}
+body:has(#uMenu:not([hidden])) .aifab{display:none}
 .aipanel{position:fixed;inset:0;z-index:75;background:rgba(5,9,13,.55);display:flex;justify-content:flex-end}
 .aibox{background:var(--bg);border-left:1px solid var(--line);width:min(440px,100%);height:100%;display:flex;flex-direction:column;padding:14px 16px calc(14px + env(safe-area-inset-bottom));overflow:hidden}
 .aihead{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
@@ -558,24 +585,15 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
       <img class="mark" src="__MARK__" alt="HYBRIX">
       <div><div class="word">HYBRI<span>X</span></div><div class="tag">Official Hyrox Training Center</div></div>
     </div>
-    <label class="divsel" for="divSel">Categoría
-      <select id="divSel">
-        <option value="H-Open">Hombre Open</option><option value="H-Pro">Hombre Pro</option>
-        <option value="M-Open">Mujer Open</option><option value="M-Pro">Mujer Pro</option>
-      </select>
-    </label>
+    <button type="button" class="ubtn" id="uBtn" aria-label="Abrir mi menú" aria-haspopup="dialog"><span class="uav" id="uAv">HX</span></button>
   </header>
   <nav class="tabs" role="tablist">
-    <button class="tab" role="tab" data-v="hoy" aria-selected="true">WOD del gym</button>
+    <button class="tab" role="tab" data-v="gen" aria-selected="true">Generar</button>
     <button class="tab" role="tab" data-v="hist" aria-selected="false">Últimos entrenamientos</button>
-    <button class="tab" role="tab" data-v="mic" aria-selected="false">Mi coach</button>
     <button class="tab" role="tab" data-v="plan" aria-selected="false">Mi plan</button>
     <button class="tab" role="tab" data-v="comp" aria-selected="false">Competencias</button>
     <button class="tab" role="tab" data-v="prg" aria-selected="false">Programas</button>
-    <button class="tab" role="tab" data-v="gen" aria-selected="false">Generar</button>
-    <button class="tab" role="tab" data-v="fza" aria-selected="false">Fuerza</button>
     <button class="tab" role="tab" data-v="lib" aria-selected="false">Biblioteca</button>
-    <button class="tab" role="tab" data-v="mov" aria-selected="false">Estirar</button>
     <button class="tab" role="tab" data-v="sim" aria-selected="false">Simulacro</button>
     <button class="tab" role="tab" data-v="reto" aria-selected="false">Retos</button>
     <button class="tab" role="tab" data-v="prog" aria-selected="false">Mi progreso</button>
@@ -609,6 +627,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     </section>
 
     <section id="v-gen" class="view" hidden>
+      <div class="gsub seg-ctl" role="group" aria-label="Qué quieres hacer"><button type="button" data-gs="gen" aria-pressed="true">Entreno</button><button type="button" data-gs="fza" aria-pressed="false">Fuerza</button><button type="button" data-gs="mov" aria-pressed="false">Estirar</button></div>
       <div class="vhead"><div><h2>Generar entreno</h2><p class="lede">Elige el tipo de entreno o déjalo en Automático: la app escoge el formato según las estaciones y el equipo que tengas, y cambia cada día. Incluye calentamiento y enfriamiento.</p></div></div>
       <div class="gen-grid">
         <div class="card" style="display:flex;flex-direction:column;gap:18px">
@@ -631,6 +650,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     </section>
 
     <section id="v-fza" class="view" hidden>
+      <div class="gsub seg-ctl" role="group" aria-label="Qué quieres hacer"><button type="button" data-gs="gen" aria-pressed="false">Entreno</button><button type="button" data-gs="fza" aria-pressed="true">Fuerza</button><button type="button" data-gs="mov" aria-pressed="false">Estirar</button></div>
       <div class="vhead"><div><h2>Fuerza con mancuernas</h2><p class="lede">Formato EMOM: cada minuto haces las repeticiones que marca y descansas lo que sobre. Alternas dos ejercicios por bloque de 10 minutos.</p></div></div>
       <div class="gen-grid">
         <div class="card" style="display:flex;flex-direction:column;gap:18px">
@@ -651,6 +671,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     </section>
 
     <section id="v-mov" class="view" hidden>
+      <div class="gsub seg-ctl" role="group" aria-label="Qué quieres hacer"><button type="button" data-gs="gen" aria-pressed="false">Entreno</button><button type="button" data-gs="fza" aria-pressed="false">Fuerza</button><button type="button" data-gs="mov" aria-pressed="true">Estirar</button></div>
       <div class="vhead"><div><h2>Estiramiento y respiración</h2><p class="lede">Elige las partes del cuerpo que quieres trabajar. En los ejercicios por lado suena un pitido a la mitad para cambiar. Las respiraciones traen guía animada.</p></div><div class="bt" id="movTotal"></div></div>
       <div class="parts" id="movParts"></div>
       <div id="movPreview"></div>
@@ -714,6 +735,20 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     <div class="actions"><button class="btn ghost" type="button" id="onbSkip">Ahora no</button></div></div>
 </div>
 <button type="button" class="aifab" id="aiFab" aria-label="Abrir coach"><img src="__MARK__" alt=""><span>Coach</span></button>
+<div id="uMenu" class="aipanel" hidden role="dialog" aria-modal="true" aria-label="Mi cuenta"><div class="aibox umbox">
+  <div class="umhead"><span class="uav big" id="umAv">HX</span><div class="umwho"><b id="umName">Atleta</b><span id="umSub"></span></div><button type="button" class="btn ghost" id="umClose" aria-label="Cerrar">✕</button></div>
+  <div class="umscroll">
+    <div id="umTop"></div>
+    <div class="umsec"><div class="umt">Mi cuenta</div>
+      <details class="umrow" id="umProfD"><summary><span>👤</span><b>Editar mi perfil</b><i>›</i></summary><div id="umProf"></div></details>
+      <label class="umrow umsel" for="divSel"><span>🏷️</span><b>Categoría</b><select id="divSel"><option value="H-Open">Hombre Open</option><option value="H-Pro">Hombre Pro</option><option value="M-Open">Mujer Open</option><option value="M-Pro">Mujer Pro</option></select></label>
+      <details class="umrow"><summary><span>🏋️</span><b>Mi equipo</b><em id="umEqN"></em><i>›</i></summary><div style="padding:4px 0 10px"><div class="chips" id="umEq"></div><p class="status" style="margin:8px 0 0">Si falta algo, la app cambia el ejercicio por uno equivalente.</p></div></details>
+    </div>
+    <div class="umsec"><div class="umt">Mi entrenamiento</div><div id="umTrain"></div></div>
+    <div class="umsec"><div class="umt">App</div><div id="umApp"></div></div>
+    <p class="umfoot">HYBRIX · Mérida<br>Solo tú y tu coach ven tus datos.</p>
+  </div>
+</div></div>
 <div id="aiPanel" class="aipanel" hidden role="dialog" aria-modal="true" aria-label="Coach HYBRIX"><div class="aibox" id="aiBody"></div></div>
 <div id="hshare" class="how" hidden role="dialog" aria-modal="true" aria-label="Compartir entrenamiento"><div class="hsbox"><button class="btn ghost" type="button" id="hshareClose" style="justify-self:end">Cerrar</button><div id="hshareBody"></div></div></div>
 <div id="how" class="how" hidden role="dialog" aria-modal="true" aria-labelledby="howName">
@@ -1453,8 +1488,11 @@ let GENWK=null, SIMPART=lsGet('simpart','full');
 
 /* tabs */
 document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>showView(t.dataset.v)));
+const VIEWALIAS={fza:'gen',mov:'gen'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(b){showView(b.dataset.gs);window.scrollTo(0,0)}});
 function showView(v){
-  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===v));
+  if(v==='hoy')v='gen';
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===(VIEWALIAS[v]||v)));
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   lsSet('view',v);
 }
@@ -1603,7 +1641,7 @@ function renderGen(){
   const cands=genCandidates(gen.sel),nm=t=>(GTYPES.find(x=>x[0]===t)||[0,t])[1];
   $('#genWhy').innerHTML=(gen.type||'auto')==='auto'?`Hoy toca <b>${esc(nm(GENTYPE))}</b>. ${esc(GTDESC[GENTYPE]||(SPORTS[GENTYPE]||{}).d||'')}<br><span style="font-size:12.5px">Con tu equipo hay ${cands.length} tipos. "Otra variación" pasa al siguiente.</span>`:esc(GTDESC[GENTYPE]||(SPORTS[GENTYPE]||{}).d||'')+(!cands.includes(GENTYPE)?' <b style="color:var(--warn)">Con tu equipo actual faltan estaciones para este tipo; la app usa equivalentes.</b>':'');
   $('#genPreview').innerHTML=renderWorkout(GENWK);
-  $('#genPublish').hidden=!(COACH&&DB);
+  $('#genPublish').hidden=true;
 }
 $('#genPlay').addEventListener('click',()=>openPlayer(GENWK,'gen'));
 async function publishWod(wk,st){
@@ -1651,7 +1689,7 @@ function renderFza(){
   $('#fzaLoads').innerHTML=`<div>Pierna<b>2 × ${d.leg} kg</b></div><div>Goblet<b>1 × ${d.leg+5} kg</b></div><div>Tren superior<b>2 × ${d.up} kg</b></div>`;
   FZAWK=buildFuerza(fza.focus,fza.min);
   $('#fzaPreview').innerHTML=renderWorkout(FZAWK,true);
-  $('#fzaPublish').hidden=!(COACH&&DB);$('#fzaPlanCtl').innerHTML=planCtl('fza');
+  $('#fzaPublish').hidden=true;$('#fzaPlanCtl').innerHTML=planCtl('fza');
 }
 $('#fzaPlay').addEventListener('click',()=>openPlayer(FZAWK,'gen'));
 $('#fzaPublish').addEventListener('click',()=>publishWod(FZAWK,$('#fzaStatus')));
@@ -2078,7 +2116,7 @@ document.addEventListener('click',e=>{const hm=e.target.closest('[data-hm]');if(
 window.addEventListener('keydown',e=>{
   if(!$('#how').hidden){if(e.key==='Escape'||e.key==='Enter'&&e.target.id==='howClose'){e.preventDefault();e.stopImmediatePropagation();closeHow()}else if(e.key===' '||e.key.startsWith('Arrow')){e.stopImmediatePropagation()}return}
   const t=e.target.closest&&e.target.closest('.tile[data-how]');if(t&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openHow(t.dataset.how)}},true);
-function renderAll(){applyBrand();renderPlan();renderLib();maybeOnboard();$('[data-v=coach]').hidden=!isCoachUser();renderTeam();renderMiCoach();renderComps();renderAI();painBanner();renderPace();renderRetos();renderCoach();renderPhotoAdmin();renderProgs();renderGen();renderFza();renderMov();renderSim();renderHoy();renderProg();if(!$('#player').hidden){P.lastKey='';P.lastStrip='';renderP()}}
+function renderAll(){applyBrand();renderPlan();renderLib();maybeOnboard();$('[data-v=coach]').hidden=!isCoachUser();renderTeam();renderMiCoach();renderComps();renderAI();painBanner();renderPace();renderRetos();renderCoach();renderPhotoAdmin();renderProgs();renderGen();renderFza();renderMov();renderSim();renderHoy();renderProg();renderUser();if(!$('#player').hidden){P.lastKey='';P.lastStrip='';renderP()}}
 
 /* ---------- ritmo de carrera ---------- */
 const PSH={run:.47,rox:.06,ski:.063,sled:.047,pull:.067,bbj:.067,row:.067,farmers:.027,lunges:.06,wallball:.087};
@@ -2225,7 +2263,7 @@ function subFor(k){for(const [s,amt] of (SUBS[k]||[]))if(avail(s))return {k:s,am
 function adaptWk(wk){const w=JSON.parse(JSON.stringify(wk));(w.blocks||[]).forEach(b=>(b.steps||[]).forEach(s=>{if(s.k&&s.k!=='_tr'&&!avail(s.k)){const r=subFor(s.k);if(r){s.subOf=s.subOf||s.k;s.origAmt=s.origAmt??s.amt;s.k=r.k;if(r.amt)s.amt=r.amt;else delete s.amt}}}));return w}
 function adaptItem(it){if(it.t==='lift'){if(avail(it.k))return it;const r=subFor(it.k);return r?Object.assign({},it,{k:r.k,subOf:it.k,rm:undefined,pct:undefined}):it}return Object.assign({},it,{wk:adaptWk(it.wk)})}
 function eqChipsHTML(){return EQUIP.map(([k,n])=>`<button type="button" class="eqchip" data-eq="${k}" aria-pressed="${eqOn(k)}">${esc(n)}</button>`).join('')}
-document.addEventListener('click',e=>{const b=e.target.closest('#myEq [data-eq]');if(!b)return;
+document.addEventListener('click',e=>{const b=e.target.closest('#myEq [data-eq],#umEq [data-eq]');if(!b)return;
   const cur={};EQUIP.forEach(([k])=>cur[k]=eqOn(k));cur[b.dataset.eq]=!cur[b.dataset.eq];EQP=cur;lsSet('eq',EQP);renderAll()});
 document.addEventListener('click',e=>{if(!e.target.closest('#myEqReset'))return;EQP=null;lsSet('eq',null);renderAll()});
 function swapP(){
@@ -2517,6 +2555,7 @@ async function saveProfile(form){
 }
 document.addEventListener('submit',async e=>{
   if(e.target.id==='profForm'){e.preventDefault();saveProfile('profForm')}
+  if(e.target.id==='umForm'){e.preventDefault();if(await saveProfile('umForm'))setTimeout(()=>{const d=$('#umProfD');if(d)d.open=false},700)}
   if(e.target.id==='onbForm'){e.preventDefault();if(await saveProfile('onbForm'))setTimeout(()=>{$('#onb').hidden=true},600)}
 });
 document.addEventListener('click',e=>{if(e.target.closest('#onbSkip')){lsSet('onbSkip',1);$('#onb').hidden=true}});
@@ -3092,6 +3131,55 @@ $('#micBody').addEventListener('click',e=>{
   const d=e.target.closest('[data-micdone]');if(d)markAssignDone(d.dataset.micdone,null);
 });
 
+/* ---------- menú de usuario ---------- */
+const APPURL='https://hyrbix.github.io/Hybrix-app/';
+function initials(n){n=(n||'').trim();if(!n)return 'HX';const w=n.split(/\s+/);return (w.length>1?w[0][0]+w[1][0]:n[0]).toUpperCase()}
+function wkKey(at){const d=new Date(at);d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+function userStats(){const S=SESS||[];const now=wkKey(Date.now());const wks=new Set(S.map(s=>wkKey(s.at)));
+  let streak=0,w=wks.has(now)?now:now-7*864e5;while(wks.has(w)){streak++;const d=new Date(w);d.setDate(d.getDate()-7);w=d.getTime()}
+  return {total:S.length,week:S.filter(s=>wkKey(s.at)===now).length,streak}}
+const isStandalone=()=>window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+function renderUser(){
+  const p=PROFILE||{},nm=p.nick||'';$('#uAv').textContent=initials(nm);
+  if($('#uMenu').hidden)return;
+  $('#umAv').textContent=initials(nm);$('#umName').textContent=nm||'Sin perfil';
+  $('#umSub').textContent=nm?[DIVS[p.div||DIV],LEVELS[p.level],GOALS[p.goal]].filter(Boolean).join(' · '):'Crea tu perfil para guardar tus récords';
+  const st=userStats(),dl=MYCOMP&&MYCOMP.date?daysTo(MYCOMP.date):null;
+  $('#umTop').innerHTML=`<div class="umstats"><div><b>${st.total}</b><span>Entrenos</span></div><div><b>${st.week}</b><span>Esta semana</span></div><div><b>${st.streak}</b><span>Semanas seguidas</span></div></div>`+
+    (dl!==null&&dl>=0?`<button type="button" class="umcomp" data-um="comp"><b>${dl}</b><span>${dl===1?'día':'días'} para ${esc(MYCOMP.name||'tu competencia')}${MYCOMP.city?' · '+esc(MYCOMP.city):''}</span></button>`:'');
+  const pd=$('#umProfD');if(!pd.open||!$('#umForm'))$('#umProf').innerHTML=profileFormHTML(PROFILE,'umForm');
+  $('#divSel').value=DIV;
+  $('#umEq').innerHTML=eqChipsHTML();const eqn=EQUIP.filter(([k])=>eqOn(k)).length;$('#umEqN').textContent=`${eqn} de ${EQUIP.length}`;
+  const today=todayKey(),pend=Object.values(MYASSIGN.items||{}).filter(x=>!x.done&&x.date>=today).length;
+  const pain=painActive();
+  const row=(ic,t,go,extra='')=>`<button type="button" class="umrow" data-um="${go}"><span>${ic}</span><b>${t}</b>${extra}<i>›</i></button>`;
+  $('#umTrain').innerHTML=
+    row('📋','Entrenos de mi coach','mic',pend?`<span class="cnt">${pend}</span>`:'')+
+    row('📈','Mi progreso y récords','prog')+
+    row('🕘','Últimos entrenamientos','hist')+
+    row('🗓️','Mi plan','plan')+
+    row('🏁','Mi competencia','comp',MYCOMP?`<em>${esc(MYCOMP.name||'')}</em>`:'<em>Elegir</em>')+
+    row('🩹','Molestias','ai',pain.length?`<em>${esc(pain.map(x=>PAINA[x.a].n).join(', '))}</em>`:'<em>Ninguna</em>');
+  $('#umApp').innerHTML=
+    (isCoachUser()?row('🧑‍🏫','Panel del coach','coach'):'')+
+    row('💬','Preguntar al Coach','ai')+
+    (isStandalone()?'':`<details class="umrow"><summary><span>📲</span><b>Instalar en mi celular</b><i>›</i></summary><div class="umnote"><b>iPhone</b><ol><li>Abre la app en Safari.</li><li>Toca Compartir (cuadro con flecha).</li><li>Elige “Agregar a inicio”.</li></ol><b style="display:block;margin-top:8px">Android</b><ol><li>Abre la app en Chrome.</li><li>Menú ⋮ → “Instalar app”.</li></ol></div></details>`)+
+    row('🔗','Compartir la app','share','<em id="umShareSt"></em>')+
+    `<details class="umrow"><summary><span>🔒</span><b>Privacidad</b><i>›</i></summary><div class="umnote">Tu historial completo solo lo ves tú. Tu coach ve tu asistencia y el nombre y tiempo de cada entreno. Las molestias que marques sirven para ajustar tus entrenos.</div></details>`;
+}
+function openUser(){$('#uMenu').hidden=false;renderUser();setTimeout(()=>$('#umClose').focus(),30)}
+function closeUser(){$('#uMenu').hidden=true;$('#uBtn').focus()}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#uBtn')){openUser();return}
+  if(e.target.closest('#umClose')||e.target.id==='uMenu'){closeUser();return}
+  const r=e.target.closest('#uMenu [data-um]');if(!r)return;const go=r.dataset.um;
+  if(go==='share'){const st=$('#umShareSt');try{if(navigator.share){await navigator.share({title:'App HYBRIX',text:'Entrena conmigo en la app de HYBRIX',url:APPURL})}else{await navigator.clipboard.writeText(APPURL);st.textContent='Link copiado'}}catch(err){if(err&&err.name!=='AbortError')st.textContent=APPURL}return}
+  $('#uMenu').hidden=true;
+  if(go==='ai'){openAI(go==='ai'&&r.textContent.includes('Molestias'));return}
+  showView(go);window.scrollTo(0,0);
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#uMenu').hidden)closeUser()});
+
 /* ---------- Competencias HYBRIX ---------- */
 const COMPT={hyrox:'HYROX oficial',hybrix:'Competencia HYBRIX',sim:'Simulacro en el gym',otra:'Otra'};
 const daysTo=d=>Math.ceil((new Date(d+'T08:00:00')-Date.now())/864e5);
@@ -3537,6 +3625,6 @@ document.addEventListener('keydown',e=>{
   else if(e.key==='Escape'&&!document.fullscreenElement){closePlayer()}
 });
 
-showView(lsGet('view','hoy')==='coach'?'hoy':lsGet('view','hoy'));
+showView(lsGet('view','gen')==='coach'?'gen':lsGet('view','gen'));
 renderAll();
 </script>

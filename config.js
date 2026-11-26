@@ -16,12 +16,12 @@ window.HX_CONFIG = {
   },
 
   // 2) Tu correo de administrador (con el que te vas a registrar en la app)
-  adminEmail: "",
+  adminEmail: "arma_felice@hotmail.com",
 
   // 3) Cobro: link de pago (Mercado Pago, Stripe, Buq…). Déjalo vacío si cobras en recepción.
   payUrl: "",
   priceText: "",            // ejemplo: "$299 al mes"
 
   // 4) WhatsApp del gym para avisar "ya pagué" (solo números, con 52 y lada). Ejemplo: "529991234567"
-  whatsapp: ""
+  whatsapp: "529381526705"
 };

@@ -7,12 +7,12 @@ window.HX_CONFIG = {
 
   // 1) Pega aquí lo que te da Firebase (Configuración del proyecto → Tus apps → Web)
   firebase: {
-    apiKey: "",
-    authDomain: "",
-    projectId: "",
-    storageBucket: "",
-    messagingSenderId: "",
-    appId: ""
+    apiKey: "AIzaSyC0NrvODX_Yw0oLiuaAtBCayPjyBmRwYTA",
+    authDomain: "hybrix-app.firebaseapp.com",
+    projectId: "hybrix-app",
+    storageBucket: "hybrix-app.firebasestorage.app",
+    messagingSenderId: "703014724397",
+    appId: "1:703014724397:web:b33f4413b2d5f8b47729a4"
   },
 
   // 2) Tu correo de administrador (con el que te vas a registrar en la app)

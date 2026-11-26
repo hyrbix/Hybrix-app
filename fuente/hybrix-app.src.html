@@ -401,7 +401,7 @@ body:has(#player:not([hidden])) .aifab,body:has(#how:not([hidden])) .aifab,body:
 .umrow{display:block;background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:6px}
 .umrow>summary,a.umrow,button.umrow,label.umrow{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;list-style:none;width:100%;text-align:left;color:var(--ink);font:inherit;text-decoration:none}
 .umrow>summary::-webkit-details-marker{display:none}
-.umrow>summary::marker{content:''}
+.umrow>summary::marker{content:''}.umrow>summary::before,.umrow[open]>summary::before{content:none!important}
 .umrow b{flex:1;font-weight:600;font-size:15px}.umrow em{font-style:normal;color:var(--mute);font-size:13px}.umrow i{font-style:normal;color:var(--mute);font-size:20px;line-height:1}
 .umrow[open]>summary i{transform:rotate(90deg)}.umrow[open]{padding:0 14px 6px}.umrow[open]>summary{padding-inline:0}
 .umrow .cnt{background:var(--teal);color:var(--on-teal);border-radius:999px;padding:1px 9px;font-size:12px;font-weight:800}
@@ -2568,7 +2568,7 @@ document.addEventListener('submit',async e=>{
 });
 document.addEventListener('click',e=>{if(e.target.closest('#onbSkip')){lsSet('onbSkip',1);$('#onb').hidden=true}});
 function maybeOnboard(){if(!DB||!UID||!PROFLOADED||PROFILE||lsGet('onbSkip',0))return;if(!$('#onb').hidden)return;
-  $('#onbBody').innerHTML=profileFormHTML(null,'onbForm');$('#onb').hidden=false}
+  $('#onbBody').innerHTML=profileFormHTML(null,'onbForm');const cm=window.HXCLOUD&&HXCLOUD.member&&HXCLOUD.member();if(cm&&cm.name&&$('#onbFormN'))$('#onbFormN').value=cm.name.split(' ')[0];$('#onb').hidden=false}
 function recordsHTML(){
   const S=SESS||[];if(!S.length)return '';
   const out=[];const sims=fullSims();
@@ -3207,8 +3207,10 @@ function renderUser(){
     (isCoachUser()?row('🧑‍🏫','Panel del coach','coach'):'')+
     row('💬','Preguntar al Coach','ai')+
     (isStandalone()?'':`<details class="umrow"><summary><span>📲</span><b>Instalar en mi celular</b><i>›</i></summary><div class="umnote"><b>iPhone</b><ol><li>Abre la app en Safari.</li><li>Toca Compartir (cuadro con flecha).</li><li>Elige “Agregar a inicio”.</li></ol><b style="display:block;margin-top:8px">Android</b><ol><li>Abre la app en Chrome.</li><li>Menú ⋮ → “Instalar app”.</li></ol></div></details>`)+
+    (window.HXCLOUD&&HXCLOUD.isAdmin&&HXCLOUD.isAdmin()?row('💳','Socios y pagos','members'):'')+
+    (window.HXCLOUD&&HXCLOUD.member&&HXCLOUD.member()?(()=>{const m=HXCLOUD.member();return `<div class="umrow" style="padding:12px 14px;display:flex;gap:12px;align-items:center"><span>🎫</span><b>Mi membresía</b><em>${m.role==='admin'?'Administrador':m.role==='coach'?'Coach':m.until?'Hasta '+new Date(m.until).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'}):'Activa'}</em></div>`})():'')+
     row('🔗','Compartir la app','share','<em id="umShareSt"></em>')+
-    `<details class="umrow"><summary><span>🔒</span><b>Privacidad</b><i>›</i></summary><div class="umnote">Tu historial completo solo lo ves tú. Tu coach ve tu asistencia y el nombre y tiempo de cada entreno. Las molestias que marques sirven para ajustar tus entrenos.</div></details>`;
+    `<details class="umrow"><summary><span>🔒</span><b>Privacidad</b><i>›</i></summary><div class="umnote">Tu historial completo solo lo ves tú. Tu coach ve tu asistencia y el nombre y tiempo de cada entreno. Las molestias que marques sirven para ajustar tus entrenos.</div></details>`+(window.HXCLOUD&&HXCLOUD.email&&HXCLOUD.email()?row('🚪','Cerrar sesión','logout',`<em>${esc(HXCLOUD.email())}</em>`):'');
 }
 function openUser(){$('#uMenu').hidden=false;renderUser();setTimeout(()=>$('#umClose').focus(),30)}
 function closeUser(){$('#uMenu').hidden=true;$('#uBtn').focus()}
@@ -3216,6 +3218,8 @@ document.addEventListener('click',async e=>{
   if(e.target.closest('#uBtn')){openUser();return}
   if(e.target.closest('#umClose')||e.target.id==='uMenu'){closeUser();return}
   const r=e.target.closest('#uMenu [data-um]');if(!r)return;const go=r.dataset.um;
+  if(go==='members'){$('#uMenu').hidden=true;HXCLOUD.openAdmin();return}
+  if(go==='logout'){HXCLOUD.logout();return}
   if(go==='share'){const st=$('#umShareSt');try{if(navigator.share){await navigator.share({title:'App HYBRIX',text:'Entrena conmigo en la app de HYBRIX',url:APPURL})}else{await navigator.clipboard.writeText(APPURL);st.textContent='Link copiado'}}catch(err){if(err&&err.name!=='AbortError')st.textContent=APPURL}return}
   $('#uMenu').hidden=true;
   if(go==='ai'){openAI(go==='ai'&&r.textContent.includes('Molestias'));return}

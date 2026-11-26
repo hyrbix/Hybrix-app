@@ -22,8 +22,9 @@ for l in ['<meta name="viewport" content="width=device-width,initial-scale=1,vie
 # split head-ish part (title/links/style) from body markup: style ends then markup begins
 i=s.index('</style>')+len('</style>')
 local=open('local.js').read()
+cloud=open('cloud.js').read()
 sw_reg="<script>if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))</script>"
-out=head+s[:i]+'\n<script>'+local+'</script>\n</head><body>\n'+s[i:]+'\n'+sw_reg+'\n</body></html>\n'
+out=head+s[:i]+'\n<script src="config.js"></script>\n<script>'+cloud+'</script>\n<script>'+local+'</script>\n</head><body>\n'+s[i:]+'\n'+sw_reg+'\n</body></html>\n'
 open('hybrix-web/index.html','w').write(out)
 # icons
 mk=Image.open('hx-mark.png').convert('RGBA')

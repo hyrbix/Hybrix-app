@@ -1,0 +1,59 @@
+rules_version = '2';
+// Reglas de seguridad de la app HYBRIX.
+// IMPORTANTE: cambia CORREO_ADMIN@ejemplo.com por tu correo de administrador (el mismo de config.js).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function adminEmail() { return signedIn() && request.auth.token.email.lower() == 'CORREO_ADMIN@ejemplo.com'; }
+    function mem() { return get(/databases/$(database)/documents/members/$(me())).data; }
+    function hasMem() { return signedIn() && exists(/databases/$(database)/documents/members/$(me())); }
+    function isAdmin() { return adminEmail() || (hasMem() && mem().role == 'admin'); }
+    function isCoach() { return isAdmin() || (hasMem() && mem().role == 'coach'); }
+    function isActive() {
+      return isCoach() || (hasMem() && mem().status == 'activo' && (!('until' in mem()) || mem().until > request.time.toMillis()));
+    }
+
+    // Cuentas y membresías
+    match /members/{uid} {
+      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow create: if signedIn() && uid == me()
+        && request.resource.data.status == 'pendiente' && request.resource.data.role == 'socio';
+      allow update: if isAdmin()
+        || (signedIn() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone']));
+      allow delete: if isAdmin();
+    }
+
+    // Entrenos del gym, programas, competencias, fotos, retos (todos leen, coaches escriben)
+    match /wods/{doc} {
+      allow read: if isActive();
+      allow write: if isCoach();
+    }
+
+    // Ranking y actividad: cada quien escribe lo suyo
+    match /board/{uid} {
+      allow read: if isActive();
+      allow write: if isActive() && uid == me();
+    }
+    match /activity/{uid} {
+      allow read: if isCoach() || (signedIn() && uid == me());
+      allow write: if isActive() && uid == me();
+    }
+
+    // Equipos de cada coach y entrenos asignados
+    match /teams/{uid} {
+      allow read: if isActive();
+      allow write: if isCoach() && uid == me();
+    }
+    match /assign/{uid} {
+      allow read: if signedIn() && (uid == me() || isCoach());
+      allow write: if isCoach();
+    }
+
+    // Datos personales: perfil, plan, récords, historial (solo la persona)
+    match /u/{uid}/{rest=**} {
+      allow read, write: if signedIn() && uid == me() && isActive();
+    }
+  }
+}

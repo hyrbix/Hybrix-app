@@ -348,7 +348,10 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .cbgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-bottom:12px}
 .cbgrid label,.cbrow0 label,.cbsrc,.cbform>label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .cbgrid .wide{grid-column:1/-1}
-.cbmode{margin-bottom:12px}
+.cbmode{margin-bottom:12px}.cbmode{flex-wrap:wrap}
+.codebox{display:flex;flex-direction:column;gap:10px;background:var(--panel2);border:1px solid var(--teal-d);border-radius:10px;padding:12px 14px;margin:10px 0 12px}
+.codebox b{display:block;font-family:var(--num);font-size:26px;letter-spacing:.12em;color:var(--teal)}.codebox a.btn{text-decoration:none}
+.athq{width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);font:inherit;font-size:15px}
 .cbrow0{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap;margin-bottom:10px}.cbrow0 label{width:110px}
 .cbrow0 label.chk{flex-direction:row;align-items:center;width:auto;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:600}
 .cbrows{margin:0 0 10px;padding-left:22px;display:flex;flex-direction:column;gap:6px}
@@ -598,8 +601,10 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
   const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const DAY=864e5,fmt=ms=>new Date(ms).toLocaleDateString('es-MX',{day:'numeric',month:'short',year:'numeric'});
   const ADMIN=(CFG.adminEmail||'').trim().toLowerCase();
-  let auth,fs,ME=null,MEM=null,unsubMem=null;
+  let auth,fs,ME=null,MEM=null,unsubMem=null,FREE=false;
   const HX={ready:false};window.HXCLOUD=HX;
+  const normCode=v=>String(v||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,12);
+  let URLCODE='';try{URLCODE=normCode(new URLSearchParams(location.search).get('coach'))}catch(e){}
 
   /* ---------- estilos ---------- */
   const css=`#hxGate{position:fixed;inset:0;z-index:9999;background:radial-gradient(120% 70% at 85% 0%,#17303a 0%,#0E1720 60%);color:#fff;font-family:Inter,system-ui,sans-serif;overflow-y:auto;display:flex;justify-content:center;padding:calc(28px + env(safe-area-inset-top)) 20px 40px}
@@ -643,12 +648,12 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
   const errMsg=e=>ERR[e&&e.code]||'No se pudo. Intenta de nuevo.';
 
   /* ---------- pantalla de entrar / crear cuenta ---------- */
-  function loginScreen(mode='login',msg=''){
+  function loginScreen(mode=URLCODE?'reg':'login',msg=''){
     const reg=mode==='reg';
     const g=showGate(`<h1>${reg?'Crea tu cuenta':'Entra a tu cuenta'}</h1><p>${reg?'Tus entrenos, tus récords y tu plan quedan guardados en tu cuenta, en cualquier celular.':'Con el correo y contraseña con los que te registraste.'}</p>
       <div class="tabs"><button type="button" data-m="login" aria-pressed="${!reg}">Entrar</button><button type="button" data-m="reg" aria-pressed="${reg}">Crear cuenta</button></div>
       <form id="hxF" novalidate style="display:flex;flex-direction:column;gap:12px">
-        ${reg?`<label>Nombre y apellido<input id="hxN" autocomplete="name" required></label><label>WhatsApp (10 dígitos)<input id="hxT" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9991234567"></label>`:''}
+        ${reg?`<label>Nombre y apellido<input id="hxN" autocomplete="name" required></label><label>WhatsApp (10 dígitos)<input id="hxT" type="tel" inputmode="numeric" autocomplete="tel" placeholder="9991234567"></label><label>Código de tu coach (si te lo dieron)<input id="hxC" autocomplete="off" autocapitalize="characters" maxlength="12" placeholder="Ej. ALLIN-4K7Q" value="${esc(URLCODE)}"></label>`:''}
         <label>Correo<input id="hxE" type="email" autocomplete="email" inputmode="email" required></label>
         <label>Contraseña<input id="hxP" type="password" autocomplete="${reg?'new-password':'current-password'}" minlength="6" required></label>
         <div class="msg${msg?' ok':''}" id="hxM" role="status">${esc(msg)}</div>
@@ -661,17 +666,20 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
       try{await auth.sendPasswordResetEmail(e);say('Te mandamos un correo para cambiar tu contraseña. Revisa también spam.','ok')}catch(err){say(errMsg(err))}};
     g.querySelector('#hxF').onsubmit=async ev=>{ev.preventDefault();const btn=ev.target.querySelector('button[type=submit]');
       const e=g.querySelector('#hxE').value.trim(),p=g.querySelector('#hxP').value;
-      if(reg){const n=g.querySelector('#hxN').value.trim(),t=g.querySelector('#hxT').value.replace(/\D/g,'');
+      if(reg){const n=g.querySelector('#hxN').value.trim(),t=g.querySelector('#hxT').value.replace(/\D/g,''),cc=normCode(g.querySelector('#hxC').value);
         if(n.length<3){say('Escribe tu nombre.');return}if(t&&t.length!==10){say('El WhatsApp debe tener 10 dígitos.');return}
-        btn.disabled=true;say('Creando tu cuenta…','ok');
-        try{HX._pending={name:n,phone:t};const c=await auth.createUserWithEmailAndPassword(e,p);try{await c.user.updateProfile({displayName:n})}catch(_){}}catch(err){btn.disabled=false;say(errMsg(err))}}
+        btn.disabled=true;
+        if(cc){say('Revisando el código…','ok');HX._code=cc}
+        say('Creando tu cuenta…','ok');
+        try{HX._pending={name:n,phone:t,code:cc};const c=await auth.createUserWithEmailAndPassword(e,p);try{await c.user.updateProfile({displayName:n})}catch(_){}}catch(err){btn.disabled=false;say(errMsg(err))}}
       else{btn.disabled=true;say('Entrando…','ok');try{await auth.signInWithEmailAndPassword(e,p)}catch(err){btn.disabled=false;say(errMsg(err))}}};
   }
 
   /* ---------- membresía ---------- */
   const isAdminUser=()=>!!ME&&(MEM&&MEM.role==='admin'||ADMIN&&(ME.email||'').toLowerCase()===ADMIN);
   const isCoachUser=()=>isAdminUser()||!!(MEM&&MEM.role==='coach');
-  const isActive=()=>isCoachUser()||!!(MEM&&MEM.status==='activo'&&(!MEM.until||MEM.until>Date.now()));
+  const isActive=()=>isCoachUser()||!!(MEM&&MEM.status!=='baja'&&FREE)||!!(MEM&&MEM.status==='activo'&&(!MEM.until||MEM.until>Date.now()));
+  HX.free=()=>FREE;
   HX.isAdmin=isAdminUser;HX.member=()=>MEM;HX.email=()=>ME&&ME.email;
   HX.logout=async()=>{try{await auth.signOut()}catch(e){}location.reload()};
 
@@ -684,7 +692,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
       <div class="card">${CFG.priceText?`<b style="font-size:20px">${esc(CFG.priceText)}</b>`:''}
         ${CFG.payUrl?`<a class="b" href="${esc(CFG.payUrl)}" target="_blank" rel="noopener">Pagar ahora</a>`:'<p>Paga en recepción del gym.</p>'}
         ${wa?`<a class="b g" href="${wa}" target="_blank" rel="noopener">Avisar por WhatsApp que ya pagué</a>`:''}</div>
-      <p style="font-size:13px">Cuenta: ${esc(ME.email)}</p>
+      ${MEM&&MEM.coachName?`<p style="font-size:13px">Tu coach: ${esc(MEM.coachName)}${MEM.team?' · '+esc(MEM.team):''}</p>`:''}<p style="font-size:13px">Cuenta: ${esc(ME.email)}</p>
       <button class="lnk" type="button" id="hxOut">Cerrar sesión</button>`);
     g.querySelector('#hxOut').onclick=HX.logout;
   }
@@ -694,6 +702,8 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     const ref=fs.doc('members/'+ME.uid);let first=true;
     unsubMem=ref.onSnapshot(async s=>{
       if(!s.exists){const p=HX._pending||{};const doc={name:p.name||ME.displayName||'',email:ME.email||'',phone:p.phone||'',status:'pendiente',role:'socio',created:Date.now()};
+        const code=p.code||URLCODE;
+        if(code){try{const c=await fs.doc('codes/'+code).get();if(c.exists&&c.data().coach){doc.code=code;doc.coach=c.data().coach;doc.coachName=c.data().name||'';if(c.data().team)doc.team=c.data().team}}catch(e){}}
         try{await ref.set(doc)}catch(e){showGate(`<h1>No se pudo crear tu cuenta</h1><p>Revisa tu internet e intenta otra vez.</p><button class="b" onclick="location.reload()">Reintentar</button>`)}return}
       const was=HX.ready&&isActive();MEM=s.data();
       if(isAdminUser()&&MEM.role!=='admin'){try{await ref.update({role:'admin',status:'activo'})}catch(e){}}
@@ -713,41 +723,72 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     me:async()=>({id:ME.uid,name:(MEM&&MEM.name)||ME.displayName||''}),
     profiles:async ids=>Object.fromEntries(ids.map(i=>[i,{name:''}]))};
 
+  /* ---------- coaches: código para que su gente se registre y lista de sus atletas ---------- */
+  HX.uid=()=>ME&&ME.uid;HX.isCoach=isCoachUser;
+  HX.myCode=async()=>{if(!isCoachUser())return '';if(MEM&&MEM.myCode)return MEM.myCode;
+    const base=(MEM&&MEM.team||MEM&&MEM.name||'HX').normalize('NFD').replace(/[^A-Za-z]/g,'').toUpperCase().slice(0,5)||'HX';
+    for(let i=0;i<5;i++){const code=base+'-'+Math.random().toString(36).slice(2,6).toUpperCase(),ref=fs.doc('codes/'+code);
+      try{const ex=await ref.get();if(ex.exists)continue;await ref.set({coach:ME.uid,name:(MEM&&MEM.name)||ME.displayName||'Coach',team:(MEM&&MEM.team)||'',at:Date.now()});
+        await fs.doc('members/'+ME.uid).update({myCode:code});MEM=Object.assign({},MEM,{myCode:code});return code}catch(e){}}
+    throw new Error('code')};
+  HX.joinUrl=code=>location.origin+location.pathname+'?coach='+encodeURIComponent(code);
+  HX.watchAthletes=cb=>{if(!ME||!isCoachUser())return ()=>{};
+    return fs.collection('members').where('coach','==',ME.uid).onSnapshot(s=>cb(s.docs.map(d=>({id:d.id,...d.data()}))),()=>cb(null))};
+  HX.claimAthlete=uid=>fs.doc('members/'+uid).update({coach:ME.uid,coachName:(MEM&&MEM.name)||''});
+  HX.releaseAthlete=uid=>fs.doc('members/'+uid).update({coach:null,coachName:null});
+
   /* ---------- panel de socios (admin) ---------- */
-  let ADM=null,ALL=[],FILT='pendiente',Q='';
+  let ADM=null,ALL=[],FILT='pendiente',Q='',CF='';
+  const coachesAll=()=>ALL.filter(m=>m.role==='coach'||m.role==='admin').sort((a,b)=>(a.name||'').localeCompare(b.name||'','es'));
+  const coachName=id=>{const c=ALL.find(x=>x.id===id);return c?(c.name||c.email):''};
   const stOf=m=>m.role==='admin'?'activo':m.status==='activo'&&m.until&&m.until<=Date.now()?'vencido':m.status||'pendiente';
   function admRender(){if(!ADM)return;
-    const rows=ALL.filter(m=>(FILT==='todos'||stOf(m)===FILT||FILT==='coach'&&m.role!=='socio')&&(!Q||(m.name+' '+m.email+' '+m.phone).toLowerCase().includes(Q)))
+    const rows=ALL.filter(m=>(FILT==='todos'||stOf(m)===FILT||FILT==='coach'&&m.role!=='socio')&&(!CF||(CF==='_none'?!m.coach&&m.role==='socio':m.coach===CF))&&(!Q||(m.name+' '+m.email+' '+m.phone).toLowerCase().includes(Q)))
       .sort((a,b)=>(b.created||0)-(a.created||0));
     const cnt=k=>ALL.filter(m=>stOf(m)===k).length;
     ADM.querySelector('.sum').textContent=`${ALL.length} cuentas · ${cnt('activo')} activas · ${cnt('pendiente')} pendientes · ${cnt('vencido')} vencidas`;
     ADM.querySelectorAll('.ft button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===FILT));
+    const cs=coachesAll(),sel=ADM.querySelector('#hxCF');sel.innerHTML=`<option value="">Todos los coaches</option><option value="_none">Sin coach</option>`+cs.map(c=>`<option value="${c.id}">${esc(c.name||c.email)}${c.team?' · '+esc(c.team):''} (${ALL.filter(m=>m.coach===c.id).length})</option>`).join('');sel.value=CF;
+    const pend=CF&&CF!=='_none'?ALL.filter(m=>m.coach===CF&&stOf(m)==='pendiente').length:0;const bk=ADM.querySelector('#hxBulk');bk.hidden=!pend;bk.textContent=`Activar 1 mes a los ${pend} pendientes de este coach`;
     ADM.querySelector('.ls').innerHTML=rows.length?rows.map(m=>{const s=stOf(m),wa=m.phone?`https://wa.me/52${m.phone}`:'';
       return `<div class="row"><div class="t"><div><b>${esc(m.name||'Sin nombre')}</b><span>${esc(m.email)}${m.phone?' · '+esc(m.phone):''}</span>
-        <span>${m.role==='admin'?'Administrador':m.role==='coach'?'Coach':m.until?(s==='vencido'?'Venció ':'Activa hasta ')+fmt(m.until):'Registrada '+(m.created?fmt(m.created):'')}</span></div><span class="st ${s}">${s}</span></div>
+        <span>${m.role==='admin'?'Administrador':m.role==='coach'?'Coach'+(m.team?' · '+esc(m.team):''):(m.coach?'Coach: '+esc(coachName(m.coach)||m.coachName||'')+' · ':'')+m.until?(s==='vencido'?'Venció ':'Activa hasta ')+fmt(m.until):'Registrada '+(m.created?fmt(m.created):'')}</span></div><span class="st ${s}">${s}</span></div>
         ${m.role==='admin'?'':`<div class="bt"><button class="ok" data-a="m1" data-u="${m.id}">+1 mes</button><button data-a="m3" data-u="${m.id}">+3 meses</button><button data-a="m12" data-u="${m.id}">+1 año</button>
         ${s==='activo'||s==='vencido'?`<button class="no" data-a="baja" data-u="${m.id}">Pausar</button>`:''}
-        <button data-a="coach" data-u="${m.id}">${m.role==='coach'?'Quitar coach':'Hacer coach'}</button>${wa?`<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`}</div>`}).join(''):'<p style="color:#8aa0a7;text-align:center;margin-top:30px">No hay cuentas aquí.</p>';
+        <button data-a="coach" data-u="${m.id}">${m.role==='coach'?'Quitar coach':'Hacer coach'}</button>${m.role==='coach'?`<button data-a="team" data-u="${m.id}">Equipo</button>`:`<select data-cs="${m.id}" aria-label="Coach de ${esc(m.name||'')}" style="background:#162630;border:1px solid #2a3d45;color:#fff;border-radius:9px;padding:7px;font:600 13px Inter,sans-serif;max-width:170px"><option value="">Sin coach</option>${coachesAll().map(c=>`<option value="${c.id}"${m.coach===c.id?' selected':''}>${esc(c.name||c.email)}</option>`).join('')}</select>`}${wa?`<a href="${wa}" target="_blank" rel="noopener">WhatsApp</a>`:''}</div>`}</div>`}).join(''):'<p style="color:#8aa0a7;text-align:center;margin-top:30px">No hay cuentas aquí.</p>';
   }
   HX.openAdmin=()=>{if(!isAdminUser())return;if(ADM)return;
     ADM=document.createElement('div');ADM.id='hxAdm';ADM.setAttribute('role','dialog');ADM.setAttribute('aria-label','Socios y pagos');
-    ADM.innerHTML=`<div class="hd"><b>Socios y pagos</b><button type="button" id="hxAx">Cerrar</button></div><div class="sum"></div>
+    ADM.innerHTML=`<div class="hd"><b>Socios y pagos</b><button type="button" id="hxFree"></button><button type="button" id="hxAx">Cerrar</button></div><div class="sum"></div>
       <div class="ft">${[['pendiente','Pendientes'],['activo','Activas'],['vencido','Vencidas'],['baja','Pausadas'],['coach','Coaches'],['todos','Todas']].map(([k,t])=>`<button type="button" data-f="${k}">${t}</button>`).join('')}</div>
+      <select id="hxCF" aria-label="Filtrar por coach" style="margin:0 16px 8px;background:#0a1118;border:1px solid #2a3d45;border-radius:10px;color:#fff;font:15px Inter,sans-serif;padding:11px 13px"></select>
+      <button type="button" id="hxBulk" hidden style="margin:0 16px 8px;background:#6FC2B7;color:#0E1720;border:0;border-radius:10px;padding:11px;font:800 13px Inter,sans-serif;cursor:pointer"></button>
       <input type="search" placeholder="Buscar por nombre, correo o teléfono" aria-label="Buscar"><div class="ls"></div>`;
     document.body.appendChild(ADM);
     ADM.querySelector('#hxAx').onclick=()=>{if(HX._admUn)HX._admUn();ADM.remove();ADM=null};
-    ADM.querySelector('input').oninput=e=>{Q=e.target.value.trim().toLowerCase();admRender()};
+    ADM.querySelector('input[type=search]').oninput=e=>{Q=e.target.value.trim().toLowerCase();admRender()};
+    const fb=ADM.querySelector('#hxFree'),fbDraw=()=>{fb.textContent=FREE?'Acceso libre: SÍ':'Acceso libre: NO';fb.style.background=FREE?'#6FC2B7':'';fb.style.color=FREE?'#0E1720':''};fbDraw();
+    fb.onclick=async()=>{fb.disabled=true;try{await fs.doc('config/app').set({free:!FREE});FREE=!FREE;fbDraw();alertMsg(FREE?'Listo: cualquiera con cuenta entra sin pagar.':'Listo: ahora solo entran cuentas activas.')}catch(e){alertMsg('No se pudo cambiar.')}fb.disabled=false};
+    ADM.querySelector('#hxCF').onchange=e=>{CF=e.target.value;if(CF)FILT='todos';admRender()};
+    ADM.addEventListener('change',async e=>{const c=e.target.closest('[data-cs]');if(!c)return;const v=c.value;c.disabled=true;
+      try{await fs.doc('members/'+c.dataset.cs).update({coach:v||null,coachName:v?coachName(v):null})}catch(err){alertMsg('No se pudo cambiar el coach.')}c.disabled=false});
+    ADM.querySelector('#hxBulk').onclick=async e=>{const b=e.target,list=ALL.filter(m=>m.coach===CF&&stOf(m)==='pendiente');if(!list.length)return;b.disabled=true;let ok=0;
+      for(let i=0;i<list.length;i+=400){const batch=fs.batch(),d=new Date();d.setMonth(d.getMonth()+1);
+        list.slice(i,i+400).forEach(m=>batch.update(fs.doc('members/'+m.id),{status:'activo',until:d.getTime(),paidAt:Date.now(),lastPlan:1}));
+        try{await batch.commit();ok+=Math.min(400,list.length-i)}catch(err){}}
+      b.disabled=false;alertMsg(ok?`Listo: ${ok} cuentas activadas por 1 mes.`:'No se pudo activar. Revisa tu internet.')};
     ADM.addEventListener('click',async e=>{const f=e.target.closest('[data-f]');if(f){FILT=f.dataset.f;admRender();return}
       const b=e.target.closest('[data-a]');if(!b)return;const m=ALL.find(x=>x.id===b.dataset.u);if(!m)return;const a=b.dataset.a,ref=fs.doc('members/'+m.id);b.disabled=true;
       try{if(a.startsWith('m')){const n=+a.slice(1),base=Math.max(Date.now(),m.status==='activo'&&m.until||0),d=new Date(base);d.setMonth(d.getMonth()+n);
           await ref.update({status:'activo',until:d.getTime(),paidAt:Date.now(),lastPlan:n})}
         else if(a==='baja')await ref.update({status:'baja'});
-        else if(a==='coach')await ref.update({role:m.role==='coach'?'socio':'coach'})}
+        else if(a==='coach')await ref.update({role:m.role==='coach'?'socio':'coach'});
+        else if(a==='team'){const t=prompt('Equipo o club de este coach (ej. All in Your Mind). Déjalo vacío para quitarlo.',m.team||'');if(t!==null)await ref.update({team:t.trim()})}}
       catch(err){alertMsg('No se pudo guardar. Revisa tu internet.')}b.disabled=false});
     HX._admUn=fs.collection('members').onSnapshot(s=>{ALL=s.docs.map(d=>({id:d.id,...d.data()}));admRender()},()=>{});
     admRender();
   };
-  function alertMsg(t){const s=ADM&&ADM.querySelector('.sum');if(s){s.textContent=t;s.style.color='#ff8a7a';setTimeout(()=>{s.style.color='';admRender()},2500)}}
+  function alertMsg(t){const s=ADM&&ADM.querySelector('.sum');if(s){s.textContent=t;s.style.color=/^Listo/.test(t)?'#6FC2B7':'#ff8a7a';setTimeout(()=>{s.style.color='';admRender()},2500)}}
 
   /* ---------- arranque ---------- */
   const readyP=(async()=>{
@@ -757,7 +798,10 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     const app=firebase.apps&&firebase.apps.length?firebase.app():firebase.initializeApp(FB);
     auth=firebase.auth();try{auth.languageCode='es'}catch(e){}
     fs=firebase.firestore();try{fs.enablePersistence&&fs.enablePersistence({synchronizeTabs:true}).catch(()=>{})}catch(e){}
-    return new Promise(resolve=>{auth.onAuthStateChanged(u=>{ME=u;if(!u){HX.ready=false;MEM=null;if(unsubMem){unsubMem();unsubMem=null}loginScreen();return}watchMember(resolve)})});
+    return new Promise(resolve=>{auth.onAuthStateChanged(async u=>{ME=u;if(!u){HX.ready=false;MEM=null;if(unsubMem){unsubMem();unsubMem=null}loginScreen();return}
+      try{const c=await fs.doc('config/app').get();if(c.exists)FREE=c.data().free===true;
+        else if(ADMIN&&(u.email||'').toLowerCase()===ADMIN){await fs.doc('config/app').set({free:true});FREE=true}}catch(e){}
+      watchMember(resolve)})});
   })();
   window.claude={use:async n=>{await readyP;return n==='db'?db:n==='user'?user:null}};
 })();
@@ -916,7 +960,7 @@ details>summary{list-style:none}details>summary::-webkit-details-marker{display:
     </section>
 
     <section id="v-coach" class="view" hidden>
-      <div class="vhead"><div><h2>Panel del coach</h2><p class="lede">Tus atletas y grupos, entrenos asignados, asistencia, plan del mes, marca y equipo del gym. Solo lo ven coaches.</p></div></div>
+      <div class="vhead"><div><h2>Panel del coach</h2><p class="lede">Tus atletas y grupos, entrenos de carrera y fuerza asignados y su asistencia. Solo lo ven coaches.</p></div></div>
       <div id="coachTeam"></div>
       <div id="coachBody"></div>
       <div id="coachPhotos"></div>
@@ -1703,7 +1747,7 @@ function briefHTML(wk,big){
 }
 
 /* ---------- estado de la app ---------- */
-let ASSETS=null,DB=null,USER=null,UID=null,COACH=false,HOY=null,BOARD=[],SESS=null,NAMES={};
+let ASSETS=null,DB=null,USER=null,UID=null,COACH=false,OWNER=false,HOY=null,BOARD=[],SESS=null,NAMES={};
 const gen=Object.assign({min:40,sel:['run','sled','ski','row','bike','wallball','squat'],seed:1,type:'auto'},lsGet('gen',{}));
 let GENWK=null, SIMPART=lsGet('simpart','full');
 
@@ -2545,10 +2589,10 @@ async function renderCoach(){
   const now=Date.now(),rows=ACT.map(a=>{const l=a.list||[];return {...a,n7:l.filter(s=>now-s.at<7*864e5).length,n30:l.filter(s=>now-s.at<30*864e5).length,st:memberState(a)}}).sort((a,b)=>(a.last||0)-(b.last||0));
   const c={ok:0,warn:0,bad:0};rows.forEach(r=>c[r.st[0]]++);
   const days=[];for(let i=0;i<14;i++)days.push(addDays(todayKey(),i));
-  el.innerHTML=`<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="card stat"><div class="k">Socios con actividad</div><div class="v">${rows.length}</div></div><div class="card stat"><div class="k">Activos</div><div class="v" style="color:var(--teal)">${c.ok}</div><div class="s">Entrenaron en 4 días</div></div><div class="card stat"><div class="k">En riesgo</div><div class="v" style="color:var(--warn)">${c.warn}</div><div class="s">5 a 10 días sin entrenar</div></div><div class="card stat"><div class="k">Inactivos</div><div class="v" style="color:var(--bad)">${c.bad}</div><div class="s">Más de 10 días</div></div></div>
+  el.innerHTML=`<div class="stats" style="grid-template-columns:repeat(4,minmax(0,1fr))"><div class="card stat"><div class="k">${OWNER||!CLOUD()?'Socios con actividad':'Tus atletas con actividad'}</div><div class="v">${rows.length}</div></div><div class="card stat"><div class="k">Activos</div><div class="v" style="color:var(--teal)">${c.ok}</div><div class="s">Entrenaron en 4 días</div></div><div class="card stat"><div class="k">En riesgo</div><div class="v" style="color:var(--warn)">${c.warn}</div><div class="s">5 a 10 días sin entrenar</div></div><div class="card stat"><div class="k">Inactivos</div><div class="v" style="color:var(--bad)">${c.bad}</div><div class="s">Más de 10 días</div></div></div>
   <section class="card" style="margin-bottom:16px"><h3>Socios</h3><p class="lede" style="font-size:13px">Primero los que llevan más días sin entrenar. Escríbeles antes de que se vayan.</p>
     ${rows.length?`<div class="tscroll"><table class="ptable ctable"><thead><tr><th>Atleta</th><th>Estado</th><th>Último entreno</th><th>7 días</th><th>30 días</th></tr></thead><tbody id="actRows"></tbody></table></div>`:'<div class="empty" style="margin-top:10px"><strong>Todavía no hay actividad</strong>Cuando tus socios guarden su primer entreno, aparecen aquí.</div>'}</section>
-  <section class="card" style="margin-bottom:16px"><h3>Plan de las próximas 2 semanas</h3><p class="lede" style="font-size:13px">Agrega entrenos desde Generar, Fuerza o Estirar con "Agregar al plan". El del día aparece solo en "WOD del gym".</p>
+  ${OWNER||!CLOUD()?`  <section class="card" style="margin-bottom:16px"><h3>Plan de las próximas 2 semanas</h3><p class="lede" style="font-size:13px">Agrega entrenos desde Generar, Fuerza o Estirar con "Agregar al plan". El del día aparece solo en "WOD del gym".</p>
     <ul class="planlist">${days.map(k=>{const w=PLAN.days[k];const d=new Date(k+'T12:00:00');return `<li${k===todayKey()?' class="today"':''}><span class="pd">${d.toLocaleDateString('es-MX',{weekday:'short',day:'numeric',month:'short'})}</span><span class="pt">${w?esc(w.title):'<span style="color:var(--mute)">Sin entreno</span>'}</span>${w?`<button class="del" type="button" data-pdel="${k}">Quitar</button>`:''}</li>`}).join('')}</ul>
     <details style="margin-top:14px"><summary class="flabel" style="cursor:pointer">Compartir plan con otro gym</summary>
       <p class="lede" style="font-size:13px">Copia el código del plan y pégalo en la app de otro gym con "Importar". Así vendes tu programación del mes.</p>
@@ -2562,8 +2606,8 @@ async function renderCoach(){
     <label for="bLogo">Logo (cuadrado, PNG)<input type="file" id="bLogo" accept="image/*"${ASSETS?'':' disabled'}></label>
     <div class="actions" style="margin-top:0"><button class="btn main" type="submit">Guardar marca</button><button class="btn ghost" type="button" id="brandReset">Volver a HYBRIX</button><span class="status" id="bSt" role="status"></span></div></form></section>
   <section class="card" style="margin-bottom:16px"><h3>Equipo del gym</h3><p class="lede" style="font-size:13px">Marca lo que tiene tu gym. Si falta algo, la app cambia ese ejercicio por uno equivalente en todos los entrenos.</p>
-    <div class="chips" id="gymEq" style="margin-top:10px">${EQUIP.map(([k,n])=>`<button type="button" class="eqchip" data-geq="${k}" aria-pressed="${!GYMSET.eq||GYMSET.eq[k]!==false}">${esc(n)}</button>`).join('')}</div><span class="status" id="geqSt" role="status"></span></section>`;
-  const host=$('#coachPhotos');if(host&&$('#photoAdmin').parentElement!==host)host.appendChild($('#photoAdmin'));
+    <div class="chips" id="gymEq" style="margin-top:10px">${EQUIP.map(([k,n])=>`<button type="button" class="eqchip" data-geq="${k}" aria-pressed="${!GYMSET.eq||GYMSET.eq[k]!==false}">${esc(n)}</button>`).join('')}</div><span class="status" id="geqSt" role="status"></span></section>`:''}`;
+  const host=$('#coachPhotos');if(host){host.hidden=!(OWNER||!CLOUD());if($('#photoAdmin').parentElement!==host)host.appendChild($('#photoAdmin'))}
   if(rows.length){const draw=()=>{$('#actRows').innerHTML=rows.map(r=>{const last=(r.list||[])[0];const d=r.last?Math.floor((now-r.last)/864e5):null;
       return `<tr><td>${esc(nickOf(r.id))} <span class="pill">${esc(DIVS[r.div]||'')}</span></td><td><span class="spill ${r.st[0]}">${r.st[1]}</span></td><td>${last?`${esc(last.title)}<br><span style="color:var(--mute)">${d===0?'hoy':d===1?'ayer':`hace ${d} días`}</span>`:'—'}</td><td>${r.n7}</td><td>${r.n30}</td></tr>`}).join('')};
     draw();const miss=rows.map(r=>r.id).filter(id=>!(id in NAMES));
@@ -3209,7 +3253,7 @@ async function drawShareClaro(fmt){
 /* ---------- Últimos entrenamientos ---------- */
 let HFILT='all';
 const HKINDS=[['all','Todos'],['intervalos','Intervalos'],['fuerza','Fuerza'],['simulacro','Simulacro'],['programa','Programas'],['movilidad','Estirar']];
-const KLAB={intervalos:'Intervalos',fuerza:'Fuerza',simulacro:'Simulacro',programa:'Programa',movilidad:'Estirar'};
+const KLAB={carrera:'Carrera',intervalos:'Intervalos',fuerza:'Fuerza',simulacro:'Simulacro',programa:'Programa',movilidad:'Estirar'};
 function dayLabel(at){const d=new Date(at),t=new Date();const k=x=>x.getFullYear()+'-'+x.getMonth()+'-'+x.getDate();
   if(k(d)===k(t))return 'Hoy';const y=new Date(t);y.setDate(t.getDate()-1);if(k(d)===k(y))return 'Ayer';
   return d.toLocaleDateString('es-MX',{weekday:'long',day:'numeric',month:'long'})}
@@ -3254,10 +3298,47 @@ const exOptions=()=>Object.entries(ST).filter(([k,d])=>!NOEX.has(k)&&d&&d.name&&
 const members=()=>BOARD.filter(b=>b.nick&&b.id!==UID).map(b=>({id:b.id,nick:b.nick})).sort((a,b)=>a.nick.localeCompare(b.nick,'es'));
 const uidList=v=>Array.isArray(v)?v:[];
 let CBMSG=null,CBPV=false;
-let CB={who:'',date:'',title:'',mode:'rounds',rounds:3,mins:12,src:'gen',wu:true,note:'',rows:[{k:'run',amt:'400 m'},{k:'wallball',amt:'20 reps'},{k:'row',amt:'500 m'}]};
-try{const s=lsGet('coachdraft',null);if(s&&Array.isArray(s.rows))CB=Object.assign(CB,s)}catch(e){}
+let CB={run:{type:'rodaje',dist:6,unit:'km',zone:'Z2',pace:'',reps:6,rep:'800 m',rec:90,fast:1,slow:1,wu:true},who:'',date:'',title:'',mode:'run',rounds:3,mins:12,src:'gen',wu:true,note:'',rows:[{k:'run',amt:'400 m'},{k:'wallball',amt:'20 reps'},{k:'row',amt:'500 m'}]};
+try{const s=lsGet('coachdraft',null);if(s&&Array.isArray(s.rows))CB=Object.assign(CB,s,{run:Object.assign({},CB.run,s.run||{})})}catch(e){}
 
+/* atletas de cada coach (nube): solo se escuchan los suyos */
+let MYATH=null,MYCODE='',CODEERR=false,athUn=null;const ATHSUB={};
+const CLOUD=()=>!!window.HXCLOUD;
+const allAth=()=>{const t=uidList(TEAM.athletes),m=(MYATH||[]).map(a=>a.id);return CLOUD()&&!OWNER?m:[...new Set(t.concat(m))]};
+function watchMyAthletes(){if(athUn||!CLOUD()||!HXCLOUD.isCoach())return;
+  athUn=HXCLOUD.watchAthletes(list=>{if(!list)return;MYATH=list;list.forEach(a=>{if(a.name)NAMES[a.id]=a.name});syncAthSubs();renderTeam();renderCoach()});
+  HXCLOUD.myCode().then(c=>{MYCODE=c;renderTeam()},()=>{CODEERR=true;renderTeam()})}
+function syncAthSubs(){if(!CLOUD()||OWNER||!DB)return;const want=new Set(allAth());
+  Object.keys(ATHSUB).forEach(u=>{if(!want.has(u)){ATHSUB[u].forEach(f=>f());delete ATHSUB[u];delete ALLASSIGN[u];ACT=ACT.filter(a=>a.id!==u)}});
+  want.forEach(u=>{if(ATHSUB[u])return;ATHSUB[u]=[
+    DB.doc(`assign/${u}`).onSnapshot(s=>{if(s.exists)ALLASSIGN[u]=s.data();else delete ALLASSIGN[u];renderTeam()},()=>{}),
+    DB.doc(`activity/${u}`).onSnapshot(s=>{ACT=ACT.filter(a=>a.id!==u);if(s.exists)ACT.push({id:u,...s.data()});renderCoach()},()=>{})]})}
+const RUNT={rodaje:'Rodaje suave',fondo:'Fondo largo',tempo:'Tempo',intervalos:'Intervalos',cuestas:'Cuestas',fartlek:'Fartlek'};
+const ZDESC={Z1:'muy suave',Z2:'suave, puedes platicar',Z3:'moderado',Z4:'fuerte, umbral',Z5:'muy fuerte'};
+const paceSec=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):0};
+function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?` · ${fmtT(pc)}/km`:'',zTxt=` · ${z}`;
+  const blocks=[];const wu=R.wu!==false;
+  if(wu)blocks.push({kind:'timed',name:'Calentamiento',dur:600,steps:[{k:'run',amt:'10 min trote suave · Z1',dur:600}]});
+  let title=(CB.title||'').trim(),desc='';
+  if(R.type==='intervalos'||R.type==='cuestas'){const n=Math.max(1,Math.min(30,+R.reps||6)),rep=(R.rep||'800 m').trim(),rec=Math.max(0,Math.min(600,+R.rec||90));
+    const km=/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0,mins=/min/.test(rep)?parseFloat(rep)||0:0;
+    const work=mins?mins*60:km?(pc?km*pc:estSec('run',rep)):estSec('run',rep),target=r30(work*1.1)||60;
+    for(let i=0;i<n;i++){blocks.push({kind:'round',name:`${R.type==='cuestas'?'Cuesta':'Repetición'} ${i+1} de ${n}`,dur:target+30,target,steps:[{k:'run',amt:`${rep}${R.type==='cuestas'?' en subida':''}${zTxt}${pTxt}`}]});
+      if(rec&&i<n-1)blocks.push({kind:'timed',name:'Recuperación',short:'Recupera',dur:rec,steps:[{k:'easy',amt:`${rec>=60?Math.round(rec/6)/10+' min':rec+' s'} trote o caminata`,dur:rec}]})}
+    title=title||`${n} × ${rep} ${R.type==='cuestas'?'en cuesta':''}`.trim();desc=`${n} de ${rep} en ${z}${pTxt}, recuperando ${rec} s.`}
+  else if(R.type==='fartlek'){const n=Math.max(1,Math.min(30,+R.reps||8)),f=Math.max(.5,+R.fast||1)*60,sl=Math.max(.5,+R.slow||1)*60;
+    blocks.push(ivBlock('Fartlek','Fartlek',[{k:'run',amt:`${f/60} min rápido · Z4`,dur:f},{k:'easy',amt:`${sl/60} min suave · Z2`,dur:sl}],n));
+    title=title||`Fartlek ${n} × ${f/60}′/${sl/60}′`;desc=`${n} veces ${f/60} min rápido y ${sl/60} min suave, sin parar.`}
+  else{const v=Math.max(.5,+R.dist||5),inKm=R.unit!=='min';
+    if(inKm){const sec=pc?v*pc:estSec('run',v+' km')*(z==='Z1'?1.25:z==='Z2'?1.15:1);blocks.push({kind:'timed',name:`${RUNT[R.type]} ${v} km`,short:'Corre',dur:r30(sec),steps:[{k:'run',amt:`${v} km${zTxt}${pTxt}`,dur:r30(sec)}]})}
+    else blocks.push({kind:'timed',name:`${RUNT[R.type]} ${v} min`,short:'Corre',dur:v*60,steps:[{k:'run',amt:`${v} min${zTxt}${pTxt}`,dur:v*60}]});
+    title=title||`${RUNT[R.type]} ${v} ${inKm?'km':'min'} ${z}`;desc=`${v} ${inKm?'km':'min'} en ${z} (${ZDESC[z]||''})${pTxt}.`}
+  if(wu)blocks.push({kind:'timed',name:'Enfriamiento',dur:300,steps:[{k:'easy',amt:'5 min caminata y estirar',dur:300}]});
+  const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
+  return {id:'c'+Date.now().toString(36),title,desc,kind:'carrera',minutes:mins,blocks};
+}
 function buildCoachWk(){
+  if(CB.mode==='run')return buildRunWk();
   const title=(CB.title||'').trim()||'Entreno de tu coach';
   if(CB.mode==='src'){const base=CB.src==='fza'?FZAWK:CB.src==='lib'?LIBWK:CB.src==='sim'?buildSim(SIMPART||'full'):GENWK;
     if(!base)return null;const w=JSON.parse(JSON.stringify(base));if(CB.title)w.title=title;return w}
@@ -3283,19 +3364,35 @@ async function assignTo(uids,wk,date,note,groupName){
 }
 async function saveTeam(){await DB.doc(`teams/${UID}`).set(JSON.parse(JSON.stringify(TEAM)))}
 
+let ATHQ='';
+function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
+  const zs=['Z1','Z2','Z3','Z4','Z5'].map(z=>`<option value="${z}"${R.zone===z?' selected':''}>${z} · ${ZDESC[z]}</option>`).join('');
+  return `<div class="cbgrid">
+    <label>Tipo<select id="rType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${fk?'':`<label>Zona<select id="rZone">${zs}</select></label>`}
+    ${iv?`<label>Repeticiones<input type="number" id="rReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Cada una<input type="text" id="rRep" value="${esc(R.rep)}" placeholder="800 m, 1 km o 3 min" autocomplete="off"></label><label>Recuperación (seg)<input type="number" id="rRec" min="0" max="600" step="15" value="${esc(R.rec)}"></label>`
+     :fk?`<label>Repeticiones<input type="number" id="rReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Rápido (min)<input type="number" id="rFast" min="0.5" max="10" step="0.5" value="${esc(R.fast)}"></label><label>Suave (min)<input type="number" id="rSlow" min="0.5" max="10" step="0.5" value="${esc(R.slow)}"></label>`
+     :`<label>${R.unit==='min'?'Minutos':'Kilómetros'}<input type="number" id="rDist" min="0.5" max="${R.unit==='min'?300:60}" step="0.5" value="${esc(R.dist)}"></label><label>Medir por<select id="rUnit"><option value="km"${R.unit!=='min'?' selected':''}>Distancia (km)</option><option value="min"${R.unit==='min'?' selected':''}>Tiempo (min)</option></select></label>`}
+    ${fk?'':`<label>Ritmo objetivo (opcional)<input type="text" id="rPace" value="${esc(R.pace)}" placeholder="5:30 por km" inputmode="numeric" autocomplete="off"></label>`}
+  </div><div class="cbrow0"><label class="chk"><input type="checkbox" id="rWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
 function renderTeam(){
   const el=$('#coachTeam');if(!el)return;
   if(!isCoachUser()||!DB||!UID){el.innerHTML='';return}
-  const mem=members(),ath=uidList(TEAM.athletes),groups=TEAM.groups||{},exo=exOptions();
+  const mem=members(),ath=allAth(),groups=TEAM.groups||{},exo=exOptions(),canPick=!CLOUD()||OWNER;
   const free=mem.filter(m=>!ath.includes(m.id));
   const stat=u=>{const it=Object.values(((ALLASSIGN[u]||{}).items)||{}).filter(x=>x.by===UID);return {n:it.length,done:it.filter(x=>x.done).length,pend:it.filter(x=>!x.done).length}};
   const wk=buildCoachWk();
   const recent=[];ath.forEach(u=>Object.values(((ALLASSIGN[u]||{}).items)||{}).forEach(x=>{if(x.by===UID)recent.push(Object.assign({u},x))}));
   recent.sort((a,b)=>(b.at||0)-(a.at||0));
-  let html=`<section class="card" style="margin-bottom:16px"><h3>Mis atletas</h3>
-    <p class="lede" style="font-size:13px">Agrega a los socios que entrenas. Aparecen los que ya crearon su perfil en la app.</p>
-    ${free.length?`<div class="wfield"><label class="flabel" for="cAdd">Agregar atleta</label><select id="cAdd"><option value="">Elige un socio…</option>${free.map(m=>`<option value="${esc(m.id)}">${esc(m.nick)}</option>`).join('')}</select><button class="btn main" type="button" id="cAddGo">Agregar</button></div>`:`<p class="status">${mem.length?'Ya agregaste a todos los socios con perfil.':'Todavía no hay socios con perfil. Pídeles que abran la app y guarden su perfil.'}</p>`}
-    ${ath.length?`<ul class="tlist">${ath.map(u=>{const s=stat(u);return `<li><b>${esc(nickOf(u))}</b><span>${s.pend} pendientes · ${s.done} hechos</span><button class="del" type="button" data-rmath="${esc(u)}">Quitar</button></li>`}).join('')}</ul>`:''}
+  const link=MYCODE&&CLOUD()?HXCLOUD.joinUrl(MYCODE):'';
+  const wa=link?`https://wa.me/?text=${encodeURIComponent(`Entra a la app HYBRIX con este link y crea tu cuenta, ya quedas conmigo como tu coach: ${link}  (código ${MYCODE})`)}`:'';
+  let html=`<section class="card" style="margin-bottom:16px"><h3>Mis atletas · ${ath.length}</h3>
+    ${CLOUD()?`<div class="codebox"><div><span class="flabel">Tu código de coach</span><b>${MYCODE?esc(MYCODE):CODEERR?'No se pudo crear':'Creando…'}</b></div>
+      ${link?`<div class="actions" style="margin-top:0"><a class="btn main" href="${esc(wa)}" target="_blank" rel="noopener">Mandar link por WhatsApp</a><button class="btn" type="button" id="codeCopy" data-link="${esc(link)}">Copiar link</button><span class="status" id="codeSt" role="status"></span></div>`:''}
+      <p class="status" style="margin:0">Quien se registre con tu link o tu código queda como tu atleta. Solo tú ves a tus atletas.</p></div>`:''}
+    ${canPick?`<p class="lede" style="font-size:13px">${CLOUD()?'También puedes agregar a un socio del gym que todavía no tenga coach.':'Agrega a los socios que entrenas. Aparecen los que ya crearon su perfil en la app.'}</p>`:''}
+    ${!canPick?'':free.length?`<div class="wfield"><label class="flabel" for="cAdd">Agregar atleta</label><select id="cAdd"><option value="">Elige un socio…</option>${free.map(m=>`<option value="${esc(m.id)}">${esc(m.nick)}</option>`).join('')}</select><button class="btn main" type="button" id="cAddGo">Agregar</button></div>`:`<p class="status">${mem.length?'Ya agregaste a todos los socios con perfil.':'Todavía no hay socios con perfil. Pídeles que abran la app y guarden su perfil.'}</p>`}
+    ${ath.length?`${ath.length>12?`<input type="search" id="athQ" class="athq" placeholder="Buscar atleta" aria-label="Buscar atleta" value="${esc(ATHQ)}">`:''}<ul class="tlist">${ath.filter(u=>!ATHQ||nickOf(u).toLowerCase().includes(ATHQ.toLowerCase())).map(u=>{const s=stat(u);return `<li><b>${esc(nickOf(u))}</b><span>${s.pend} pendientes · ${s.done} hechos</span><button class="del" type="button" data-rmath="${esc(u)}">Quitar</button></li>`}).join('')}</ul>`:''}
   </section>
   <section class="card" style="margin-bottom:16px"><h3>Grupos</h3>
     ${Object.keys(groups).length?`<ul class="tlist">${Object.entries(groups).map(([g,v])=>`<li><b>${esc(v.name)}</b><span>${uidList(v.members).map(u=>esc(nickOf(u))).join(', ')||'Sin integrantes'}</span><button class="del" type="button" data-rmgrp="${esc(g)}">Borrar</button></li>`).join('')}</ul>`:'<p class="status" style="margin-top:0">Crea grupos para mandar el mismo entreno a varios atletas, por ejemplo "Pro 6 am" o "Principiantes".</p>'}
@@ -3310,18 +3407,19 @@ function renderTeam(){
         <label>Fecha<input type="date" id="cbDate" value="${esc(CB.date||todayKey())}"></label>
         <label class="wide">Nombre del entreno<input type="text" id="cbTitle" value="${esc(CB.title)}" placeholder="Ej. Motor + piernas" autocomplete="off"></label>
       </div>
-      <div class="seg2 cbmode" role="group" aria-label="Formato"><button type="button" data-cbm="rounds" class="${CB.mode==='rounds'?'on':''}">Rondas</button><button type="button" data-cbm="emom" class="${CB.mode==='emom'?'on':''}">EMOM</button><button type="button" data-cbm="src" class="${CB.mode==='src'?'on':''}">Uno ya hecho</button></div>
-      ${CB.mode==='src'?`<label class="cbsrc">Usar el que tienes en<select id="cbSrc">${[['gen','Generar'],['fza','Fuerza'],['lib','Biblioteca'],['sim','Simulacro']].map(([v,t])=>`<option value="${v}"${CB.src===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="status" style="margin:0">Arma primero el entreno en esa pestaña y aquí se copia tal cual.</p>`
+      <div class="seg2 cbmode" role="group" aria-label="Formato"><button type="button" data-cbm="run" class="${CB.mode==='run'?'on':''}">Carrera</button><button type="button" data-cbm="rounds" class="${CB.mode==='rounds'?'on':''}">Rondas</button><button type="button" data-cbm="emom" class="${CB.mode==='emom'?'on':''}">EMOM</button><button type="button" data-cbm="src" class="${CB.mode==='src'?'on':''}">Uno ya hecho</button></div>
+      ${CB.mode==='run'?runForm():CB.mode==='src'?`<label class="cbsrc">Usar el que tienes en<select id="cbSrc">${[['gen','Generar'],['fza','Fuerza'],['lib','Biblioteca'],['sim','Simulacro']].map(([v,t])=>`<option value="${v}"${CB.src===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="status" style="margin:0">Arma primero el entreno en esa pestaña y aquí se copia tal cual.</p>`
       :`<div class="cbrow0">${CB.mode==='rounds'?`<label>Rondas<input type="number" id="cbRounds" min="1" max="10" value="${CB.rounds}"></label>`:`<label>Minutos<input type="number" id="cbMins" min="4" max="40" value="${CB.mins}"></label>`}<label class="chk"><input type="checkbox" id="cbWu"${CB.wu?' checked':''}> Calentamiento y enfriamiento</label></div>
       <ol class="cbrows">${CB.rows.map((r,i)=>`<li><select data-cbk="${i}">${exo.map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select><input type="text" data-cba="${i}" value="${esc(r.amt||'')}" placeholder="${esc((ST[r.k]||{}).amt||'reps, m o seg')}" autocomplete="off"><button class="del" type="button" data-cbrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
       <button class="btn" type="button" id="cbAddRow">+ Agregar ejercicio</button>`}
-      <label class="wide" style="display:block;margin-top:12px">Nota para el atleta (opcional)<textarea id="cbNote" rows="2" placeholder="Ej. Cuida el ritmo en la carrera, sled pesado.">${esc(CB.note)}</textarea></label>
+      <label class="wide" style="display:block;margin-top:12px">Nota para el atleta (opcional)<textarea id="cbNote" rows="2" placeholder="${CB.mode==='run'?'Ej. Si el pulso se sube de zona, baja el ritmo o camina.':'Ej. Cuida el ritmo en la carrera, sled pesado.'}">${esc(CB.note)}</textarea></label>
       <div class="cbprev">${wk?`<details${CBPV?' open':''} id="cbPv"><summary class="flabel">Ver vista previa · ${wk.minutes||Math.round(wk.blocks.reduce((a,b)=>a+b.dur,0)/60)} min</summary>${renderWorkout(wk)}</details>`:'<p class="status">Agrega al menos un ejercicio.</p>'}</div>
       <div class="actions"><button class="btn main" type="submit">Asignar</button><span class="status${CBMSG?' '+CBMSG[0]:''}" id="cbSt" role="status">${CBMSG?esc(CBMSG[1]):''}</span></div>
     </form>`:'<p class="status" style="margin:0">Primero agrega atletas.</p>'}
   </section>`;
   if(recent.length)html+=`<section class="card" style="margin-bottom:16px"><h3>Lo que has asignado</h3><ul class="tlist">${recent.slice(0,25).map(x=>`<li><b>${esc(nickOf(x.u))}</b><span>${esc(fmtD(new Date(x.date+'T12:00:00').getTime()))} · ${esc(x.wk&&x.wk.title||'')}${x.group?' · '+esc(x.group):''}</span><span class="${x.done?'okt':'warnt'}">${x.done?'Hecho'+(x.done.total?' · '+fmtT(x.done.total):''):'Pendiente'}</span><button class="del" type="button" data-rmas="${esc(x.u)}|${esc(x.id)}">Borrar</button></li>`).join('')}</ul></section>`;
-  if(COACH){const cs=STAFF.coaches||{};html+=`<section class="card" style="margin-bottom:16px"><h3>Coaches del gym</h3><p class="lede" style="font-size:13px">Solo tú (dueño) decides quién es coach. Un coach puede tener sus propios atletas y grupos y asignarles entrenos.</p>
+  if(COACH&&CLOUD()&&OWNER)html+=`<section class="card" style="margin-bottom:16px"><h3>Coaches</h3><p class="lede" style="font-size:13px;margin:0">Para hacer coach a alguien abre <b>Socios y pagos</b> y toca "Hacer coach". Con "Equipo" le pones el club (ej. All in Your Mind). Cada coach comparte su link y su gente queda con él.</p></section>`;
+  if(COACH&&!CLOUD()){const cs=STAFF.coaches||{};html+=`<section class="card" style="margin-bottom:16px"><h3>Coaches del gym</h3><p class="lede" style="font-size:13px">Solo tú (dueño) decides quién es coach. Un coach puede tener sus propios atletas y grupos y asignarles entrenos.</p>
     ${Object.keys(cs).length?`<ul class="tlist">${Object.keys(cs).map(u=>`<li><b>${esc(nickOf(u)||cs[u])}</b><span>Coach</span><button class="del" type="button" data-rmcoach="${esc(u)}">Quitar</button></li>`).join('')}</ul>`:''}
     ${mem.filter(m=>!cs[m.id]).length?`<div class="wfield"><label class="flabel" for="csAdd">Hacer coach a</label><select id="csAdd"><option value="">Elige un socio…</option>${mem.filter(m=>!cs[m.id]).map(m=>`<option value="${esc(m.id)}">${esc(m.nick)}</option>`).join('')}</select><button class="btn" type="button" id="csAddGo">Hacer coach</button></div>`:''}
     <p class="status" style="margin:6px 0 0">Para que un coach pueda guardar, compártele la app desde el menú Compartir con permiso para participar.</p></section>`}
@@ -3329,17 +3427,20 @@ function renderTeam(){
 }
 function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return;
   if(g('cbWho'))CB.who=g('cbWho').value;if(g('cbDate'))CB.date=g('cbDate').value;if(g('cbTitle'))CB.title=g('cbTitle').value;if(g('cbNote'))CB.note=g('cbNote').value;
+  const R=CB.run;if(g('rType'))R.type=g('rType').value;if(g('rZone'))R.zone=g('rZone').value;if(g('rReps'))R.reps=+g('rReps').value||6;if(g('rRep'))R.rep=g('rRep').value;if(g('rRec'))R.rec=+g('rRec').value;
+  if(g('rFast'))R.fast=+g('rFast').value||1;if(g('rSlow'))R.slow=+g('rSlow').value||1;if(g('rDist'))R.dist=+g('rDist').value||5;if(g('rUnit'))R.unit=g('rUnit').value;if(g('rPace'))R.pace=g('rPace').value;if(g('rWu'))R.wu=g('rWu').checked;
   if(g('cbRounds'))CB.rounds=+g('cbRounds').value||3;if(g('cbMins'))CB.mins=+g('cbMins').value||12;if(g('cbWu'))CB.wu=g('cbWu').checked;if(g('cbSrc'))CB.src=g('cbSrc').value;
   document.querySelectorAll('[data-cbk]').forEach(s=>{CB.rows[+s.dataset.cbk].k=s.value});document.querySelectorAll('[data-cba]').forEach(s=>{CB.rows[+s.dataset.cba].amt=s.value});
   lsSet('coachdraft',CB)}
 let cbT=null;
 $('#coachTeam').addEventListener('toggle',e=>{if(e.target.id==='cbPv')CBPV=e.target.open},true);
-$('#coachTeam').addEventListener('input',e=>{if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
+$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
 $('#coachTeam').addEventListener('change',e=>{if(!e.target.closest('#cbForm'))return;readCB();if(e.target.matches('select,input[type=checkbox],input[type=number]'))renderTeam()});
 $('#coachTeam').addEventListener('click',async e=>{
   const t=e.target;
-  if(t.closest('#cAddGo')){const v=$('#cAdd').value;if(!v)return;TEAM.athletes=uidList(TEAM.athletes).concat(v);await saveTeam().catch(()=>{});renderTeam();return}
-  const ra=t.closest('[data-rmath]');if(ra){const u=ra.dataset.rmath;TEAM.athletes=uidList(TEAM.athletes).filter(x=>x!==u);Object.values(TEAM.groups||{}).forEach(g=>g.members=uidList(g.members).filter(x=>x!==u));await saveTeam().catch(()=>{});renderTeam();return}
+  if(t.closest('#codeCopy')){const l=t.closest('#codeCopy').dataset.link,st=$('#codeSt');try{await navigator.clipboard.writeText(l);st.className='status ok';st.textContent='Link copiado.'}catch(err){st.className='status';st.textContent=l}return}
+  if(t.closest('#cAddGo')){const v=$('#cAdd').value;if(!v)return;if(CLOUD()){try{await HXCLOUD.claimAthlete(v)}catch(err){alert('Ese socio ya tiene coach.');return}}TEAM.athletes=uidList(TEAM.athletes).concat(v);await saveTeam().catch(()=>{});renderTeam();return}
+  const ra=t.closest('[data-rmath]');if(ra){const u=ra.dataset.rmath;if(!ra.classList.contains('confirm')){ra.classList.add('confirm');ra.textContent='¿Quitar? Sí';return}if(CLOUD()&&(MYATH||[]).some(a=>a.id===u)){try{await HXCLOUD.releaseAthlete(u)}catch(err){}}TEAM.athletes=uidList(TEAM.athletes).filter(x=>x!==u);Object.values(TEAM.groups||{}).forEach(g=>g.members=uidList(g.members).filter(x=>x!==u));await saveTeam().catch(()=>{});renderTeam();return}
   const rg=t.closest('[data-rmgrp]');if(rg){delete TEAM.groups[rg.dataset.rmgrp];if(CB.who==='g:'+rg.dataset.rmgrp)CB.who='';await saveTeam().catch(()=>{});renderTeam();return}
   const m=t.closest('[data-cbm]');if(m){readCB();CB.mode=m.dataset.cbm;lsSet('coachdraft',CB);renderTeam();return}
   if(t.closest('#cbAddRow')){readCB();CB.rows.push({k:'burpee',amt:''});lsSet('coachdraft',CB);renderTeam();return}
@@ -3675,7 +3776,7 @@ function makeLocalBackend(){
   LOCALMODE=false;if(!db){const L=makeLocalBackend();db=L.db;if(!user)user=L.user;LOCALMODE=true}
   c.use('assets').then(a=>{ASSETS=a;renderPhotoAdmin()}).catch(()=>{});
   DB=db;USER=user;
-  if(user){try{const [o,ed]=await Promise.all([user.isOwner(),user.canEdit()]);COACH=!!(o||ed)}catch(e){}
+  if(user){try{const [o,ed]=await Promise.all([user.isOwner(),user.canEdit()]);COACH=!!(o||ed);OWNER=!!o}catch(e){}
     try{UID=await user.id()}catch(e){}}
   renderAll();
   if(!DB)return;
@@ -3683,7 +3784,7 @@ function makeLocalBackend(){
   DB.doc('wods/plan').onSnapshot(s=>{PLAN=s.exists&&s.data().days?{days:Object.assign({},s.data().days)}:{days:{}};pickHoy();renderCoach()},()=>{});
   DB.doc('wods/reto').onSnapshot(s=>{RETO=s.exists?s.data():null;renderRetos()},()=>{});
   DB.doc('wods/settings').onSnapshot(s=>{GYMSET=s.exists?JSON.parse(JSON.stringify(s.data())):{};renderAll()},()=>{});
-  if(COACH)DB.collection('activity').onSnapshot(s=>{ACT=s.docs.map(d=>({id:d.id,...d.data()}));renderCoach()},()=>{});
+  if(COACH&&(OWNER||!window.HXCLOUD))DB.collection('activity').onSnapshot(s=>{ACT=s.docs.map(d=>({id:d.id,...d.data()}));renderCoach()},()=>{});
   DB.doc('wods/photos').onSnapshot(s=>{PHOTOS=s.exists&&s.data().map?Object.assign({},s.data().map):{};P.lastKey='';P.lastStrip='';renderAll()},()=>{});
   DB.doc('wods/program').onSnapshot(s=>{GYMPROG=s.exists?s.data():null;if(!document.activeElement||!document.activeElement.dataset||!document.activeElement.dataset.rm)renderProgs()},()=>{});
   if(UID){
@@ -3693,7 +3794,7 @@ function makeLocalBackend(){
     DB.doc(`data/users/${UID}/prog`).get().then(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));PSTATE.done=Object.assign({},d.done,PSTATE.done);lsSet('pstate',PSTATE);renderProgs()}}).catch(()=>{});
   }
   DB.collection('board').onSnapshot(s=>{BOARD=s.docs.map(d=>({id:d.id,...d.data()}));renderBoard();renderRetos();renderTeam()},()=>{});
-  let assignSub=null;const subAssign=()=>{if(assignSub||!isCoachUser())return;assignSub=DB.collection('assign').onSnapshot(s=>{ALLASSIGN={};s.docs.forEach(d=>{ALLASSIGN[d.id]=d.data()});renderTeam()},()=>{})};
+  let assignSub=null;const subAssign=()=>{if(assignSub||!isCoachUser())return;if(window.HXCLOUD){watchMyAthletes();if(!OWNER)return}assignSub=DB.collection('assign').onSnapshot(s=>{ALLASSIGN={};s.docs.forEach(d=>{ALLASSIGN[d.id]=d.data()});renderTeam()},()=>{})};
   DB.doc('wods/staff').onSnapshot(s=>{STAFF=s.exists&&s.data().coaches?{coaches:Object.assign({},s.data().coaches)}:{coaches:{}};$('[data-v=coach]').hidden=!isCoachUser();subAssign();renderTeam()},()=>{});
   DB.doc('wods/comps').onSnapshot(s=>{COMPS=s.exists&&Array.isArray(s.data().list)?{list:s.data().list.map(x=>Object.assign({},x))}:{list:[]};renderComps()},()=>{});
   subAssign();

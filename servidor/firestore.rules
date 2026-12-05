@@ -1,27 +1,67 @@
 rules_version = '2';
 // Reglas de seguridad de la app HYBRIX.
-// IMPORTANTE: cambia CORREO_ADMIN@ejemplo.com por tu correo de administrador (el mismo de config.js).
+// Pega este archivo completo en Firebase → Firestore Database → Reglas → Publicar.
+// Cada coach solo ve a SUS atletas (los que tienen members/{uid}.coach == su uid).
 service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }
-    function adminEmail() { return signedIn() && request.auth.token.email.lower() == 'CORREO_ADMIN@ejemplo.com'; }
+    function adminEmail() { return signedIn() && request.auth.token.email.lower() == 'arma_felice@hotmail.com'; }
     function mem() { return get(/databases/$(database)/documents/members/$(me())).data; }
     function hasMem() { return signedIn() && exists(/databases/$(database)/documents/members/$(me())); }
     function isAdmin() { return adminEmail() || (hasMem() && mem().role == 'admin'); }
     function isCoach() { return isAdmin() || (hasMem() && mem().role == 'coach'); }
+    // Acceso libre (prueba): config/app.free == true deja entrar a cualquiera con cuenta
+    function freeMode() {
+      return exists(/databases/$(database)/documents/config/app)
+        && get(/databases/$(database)/documents/config/app).data.free == true;
+    }
     function isActive() {
-      return isCoach() || (hasMem() && mem().status == 'activo' && (!('until' in mem()) || mem().until > request.time.toMillis()));
+      return isCoach()
+        || (hasMem() && mem().status != 'baja' && freeMode())
+        || (hasMem() && mem().status == 'activo' && (!('until' in mem()) || mem().until > request.time.toMillis()));
+    }
+    // ¿Soy el coach de este atleta?
+    function coachOf(uid) {
+      return isCoach()
+        && exists(/databases/$(database)/documents/members/$(uid))
+        && get(/databases/$(database)/documents/members/$(uid)).data.get('coach', null) == me();
+    }
+
+    // Configuración general (acceso libre)
+    match /config/{doc} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    // Códigos de coach: el atleta escribe el código al registrarse y queda con ese coach
+    match /codes/{code} {
+      allow get: if signedIn();
+      allow list: if false;
+      allow create: if isCoach() && request.resource.data.coach == me();
+      allow update, delete: if isAdmin() || (isCoach() && resource.data.coach == me());
     }
 
     // Cuentas y membresías
     match /members/{uid} {
-      allow read: if signedIn() && (uid == me() || isAdmin());
+      allow get: if signedIn() && (uid == me() || isAdmin() || (isCoach() && resource.data.get('coach', null) == me()));
+      // El coach solo puede listar a los suyos: where('coach','==', su uid)
+      allow list: if isAdmin() || (isCoach() && resource.data.get('coach', null) == me());
       allow create: if signedIn() && uid == me()
-        && request.resource.data.status == 'pendiente' && request.resource.data.role == 'socio';
+        && request.resource.data.status == 'pendiente' && request.resource.data.role == 'socio'
+        && (request.resource.data.get('coach', null) == null
+            || (exists(/databases/$(database)/documents/codes/$(request.resource.data.get('code', '-')))
+                && get(/databases/$(database)/documents/codes/$(request.resource.data.code)).data.coach == request.resource.data.coach));
       allow update: if isAdmin()
-        || (signedIn() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone']));
+        // la persona edita su nombre y teléfono; el coach guarda su código
+        || (signedIn() && uid == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','phone','myCode']))
+        // un coach toma a un atleta que no tiene coach
+        || (isCoach() && resource.data.get('coach', null) == null && request.resource.data.coach == me()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coach','coachName']))
+        // el coach suelta a su atleta
+        || (isCoach() && resource.data.get('coach', null) == me() && request.resource.data.coach == null
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['coach','coachName']));
       allow delete: if isAdmin();
     }
 
@@ -31,24 +71,28 @@ service cloud.firestore {
       allow write: if isCoach();
     }
 
-    // Ranking y actividad: cada quien escribe lo suyo
+    // Ranking: cada quien escribe lo suyo
     match /board/{uid} {
       allow read: if isActive();
       allow write: if isActive() && uid == me();
     }
+    // Actividad: la ve la persona, su coach y el admin
     match /activity/{uid} {
-      allow read: if isCoach() || (signedIn() && uid == me());
+      allow get: if signedIn() && (uid == me() || isAdmin() || coachOf(uid));
+      allow list: if isAdmin();
       allow write: if isActive() && uid == me();
     }
 
-    // Equipos de cada coach y entrenos asignados
+    // Equipos (grupos) de cada coach: solo el coach dueño
     match /teams/{uid} {
-      allow read: if isActive();
+      allow read: if signedIn() && (uid == me() || isAdmin());
       allow write: if isCoach() && uid == me();
     }
+    // Entrenos asignados: la persona, su coach y el admin
     match /assign/{uid} {
-      allow read: if signedIn() && (uid == me() || isCoach());
-      allow write: if isCoach();
+      allow get: if signedIn() && (uid == me() || isAdmin() || coachOf(uid));
+      allow list: if isAdmin();
+      allow write: if isAdmin() || coachOf(uid) || (isActive() && uid == me());
     }
 
     // Datos personales: perfil, plan, récords, historial (solo la persona)

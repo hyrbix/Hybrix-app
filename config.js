@@ -23,5 +23,11 @@ window.HX_CONFIG = {
   priceText: "",            // ejemplo: "$299 al mes"
 
   // 4) WhatsApp del gym para avisar "ya pagué" (solo números, con 52 y lada). Ejemplo: "529991234567"
-  whatsapp: "529381526705"
+  whatsapp: "529381526705",
+
+  // 5) Servidor (Cloudflare Worker) para IA y Strava. Ejemplo: "https://hybrix.tu-cuenta.workers.dev"
+  workerUrl: "",
+
+  // 6) Strava: el "Client ID" de tu app en https://www.strava.com/settings/api
+  stravaClientId: ""
 };

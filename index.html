@@ -349,6 +349,27 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .cbgrid label,.cbrow0 label,.cbsrc,.cbform>label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .cbgrid .wide{grid-column:1/-1}
 .cbmode{margin-bottom:12px}.cbmode{flex-wrap:wrap}
+.strava .strhd{display:flex;gap:12px;align-items:center}.strlogo{flex:none;width:40px;height:40px;border-radius:10px;background:#FC4C02;color:#fff;display:grid;place-items:center;font:800 22px var(--display)}
+.strava{margin-bottom:16px}.strbtn{background:#FC4C02!important;border-color:#FC4C02!important;color:#fff!important;text-decoration:none}
+.rcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
+.rchd{display:flex;align-items:center;gap:10px;color:var(--teal)}.rchd b{font-family:var(--display);font-size:18px;letter-spacing:.04em;color:var(--ink)}
+.rcgrid{display:grid;grid-template-columns:.7fr 1.3fr .8fr .8fr;gap:2px 8px;margin-top:10px;text-align:center}
+.rcgrid span{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.rcgrid b{font-family:var(--num);font-size:18px}
+.rcz{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px;border-top:1px solid var(--line);padding-top:10px;text-align:center}
+.rcz span{display:block;font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.08em;text-transform:uppercase}.rcz b{font-family:var(--num);font-size:18px;color:var(--teal)}
+.rcres{margin-top:10px;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.rcres>span:first-child{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.08em;text-transform:uppercase;width:100%}
+.okt{color:var(--teal);font-weight:700}.warnt{color:var(--warn);font-weight:700}.badt{color:var(--bad);font-weight:700}
+.cmsg{margin-top:10px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}.cmsg span{display:block;background:var(--teal);color:var(--on-teal);font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;padding:6px 12px}.cmsg p{margin:0;padding:10px 12px;font-weight:600}
+.plist{list-style:none;margin:12px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.plist li{background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:8px}.plist li.bad{border-left-color:var(--bad)}.plist li.warn{border-left-color:var(--warn)}
+.phd{display:flex;width:100%;align-items:center;gap:10px;background:none;border:0;color:var(--ink);font:inherit;text-align:left;padding:10px 12px;cursor:pointer}
+.pdot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--teal)}.bad .pdot{background:var(--bad)}.warn .pdot{background:var(--warn)}
+.pnm{flex:1;min-width:0}.pnm b{display:block}.pnm small{display:block;color:var(--mute);font-size:13px}.pkm{flex:none;font-family:var(--num);color:var(--mute)}
+.pdet{padding:0 12px 12px;display:flex;flex-direction:column;gap:10px}
+.zform{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end}.zform .flabel{width:100%}.zform label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:700}
+.zform input{width:120px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;color:var(--ink);font:inherit}
+.zrow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;font-size:12px;color:var(--mute);text-align:center}.zrow b{display:block;color:var(--ink)}
+.plist .aires li{background:none;border:0;border-radius:0;padding:0;display:list-item}.aires{background:var(--bg);border:1px solid var(--teal-d);border-radius:10px;padding:10px 12px}.aires p{margin:0 0 6px}.aires ul{margin:0 0 6px;padding-left:18px}.aires a.btn{text-decoration:none;display:inline-block}
 .codebox{display:flex;flex-direction:column;gap:10px;background:var(--panel2);border:1px solid var(--teal-d);border-radius:10px;padding:12px 14px;margin:10px 0 12px}
 .codebox b{display:block;font-family:var(--num);font-size:26px;letter-spacing:.12em;color:var(--teal)}.codebox a.btn{text-decoration:none}
 .athq{width:100%;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);font:inherit;font-size:15px}
@@ -3335,7 +3356,11 @@ function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?`
     title=title||`${RUNT[R.type]} ${v} ${inKm?'km':'min'} ${z}`;desc=`${v} ${inKm?'km':'min'} en ${z} (${ZDESC[z]||''})${pTxt}.`}
   if(wu)blocks.push({kind:'timed',name:'Enfriamiento',dur:300,steps:[{k:'easy',amt:'5 min caminata y estirar',dur:300}]});
   const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
-  return {id:'c'+Date.now().toString(36),title,desc,kind:'carrera',minutes:mins,blocks};
+  const R2=JSON.parse(JSON.stringify(R));let km=0;
+  if(R.type==='intervalos'||R.type==='cuestas'){const rep=String(R.rep||'');km=(/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0)*(+R.reps||0)}
+  else if(R.type!=='fartlek'&&R.unit!=='min')km=+R.dist||0;
+  if(wu)km+=2;
+  return {id:'c'+Date.now().toString(36),title,desc,kind:'carrera',minutes:mins,blocks,run:R2,km:Math.round(km*10)/10};
 }
 function buildCoachWk(){
   if(CB.mode==='run')return buildRunWk();
@@ -3386,7 +3411,7 @@ function renderTeam(){
   recent.sort((a,b)=>(b.at||0)-(a.at||0));
   const link=MYCODE&&CLOUD()?HXCLOUD.joinUrl(MYCODE):'';
   const wa=link?`https://wa.me/?text=${encodeURIComponent(`Entra a la app HYBRIX con este link y crea tu cuenta, ya quedas conmigo como tu coach: ${link}  (código ${MYCODE})`)}`:'';
-  let html=`<section class="card" style="margin-bottom:16px"><h3>Mis atletas · ${ath.length}</h3>
+  let html=`${prioHtml(ath)}<section class="card" style="margin-bottom:16px"><h3>Mis atletas · ${ath.length}</h3>
     ${CLOUD()?`<div class="codebox"><div><span class="flabel">Tu código de coach</span><b>${MYCODE?esc(MYCODE):CODEERR?'No se pudo crear':'Creando…'}</b></div>
       ${link?`<div class="actions" style="margin-top:0"><a class="btn main" href="${esc(wa)}" target="_blank" rel="noopener">Mandar link por WhatsApp</a><button class="btn" type="button" id="codeCopy" data-link="${esc(link)}">Copiar link</button><span class="status" id="codeSt" role="status"></span></div>`:''}
       <p class="status" style="margin:0">Quien se registre con tu link o tu código queda como tu atleta. Solo tú ves a tus atletas.</p></div>`:''}
@@ -3438,6 +3463,9 @@ $('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.tar
 $('#coachTeam').addEventListener('change',e=>{if(!e.target.closest('#cbForm'))return;readCB();if(e.target.matches('select,input[type=checkbox],input[type=number]'))renderTeam()});
 $('#coachTeam').addEventListener('click',async e=>{
   const t=e.target;
+  if(t.closest('#aiRoster')){aiRoster();return}
+  const pa=t.closest('[data-pa]');if(pa){OPENATH=OPENATH===pa.dataset.pa?'':pa.dataset.pa;renderTeam();return}
+  const aa=t.closest('[data-aiath]');if(aa){aiAthlete(aa.dataset.aiath);return}
   if(t.closest('#codeCopy')){const l=t.closest('#codeCopy').dataset.link,st=$('#codeSt');try{await navigator.clipboard.writeText(l);st.className='status ok';st.textContent='Link copiado.'}catch(err){st.className='status';st.textContent=l}return}
   if(t.closest('#cAddGo')){const v=$('#cAdd').value;if(!v)return;if(CLOUD()){try{await HXCLOUD.claimAthlete(v)}catch(err){alert('Ese socio ya tiene coach.');return}}TEAM.athletes=uidList(TEAM.athletes).concat(v);await saveTeam().catch(()=>{});renderTeam();return}
   const ra=t.closest('[data-rmath]');if(ra){const u=ra.dataset.rmath;if(!ra.classList.contains('confirm')){ra.classList.add('confirm');ra.textContent='¿Quitar? Sí';return}if(CLOUD()&&(MYATH||[]).some(a=>a.id===u)){try{await HXCLOUD.releaseAthlete(u)}catch(err){}}TEAM.athletes=uidList(TEAM.athletes).filter(x=>x!==u);Object.values(TEAM.groups||{}).forEach(g=>g.members=uidList(g.members).filter(x=>x!==u));await saveTeam().catch(()=>{});renderTeam();return}
@@ -3450,6 +3478,9 @@ $('#coachTeam').addEventListener('click',async e=>{
   const rc=t.closest('[data-rmcoach]');if(rc){const cs=Object.assign({},STAFF.coaches||{});delete cs[rc.dataset.rmcoach];try{await DB.doc('wods/staff').set({coaches:cs})}catch(err){}return}
 });
 document.addEventListener('submit',async e=>{
+  const zf=e.target.closest&&e.target.closest('[data-zf]');if(zf){e.preventDefault();const u=zf.dataset.zf,fc=+zf.fcmax.value||0,thr=paceSec(zf.thr.value);
+    const zones={};if(fc>=120&&fc<=230)zones.fcmax=fc;if(thr>=150&&thr<=600)zones.thr=thr;
+    try{await DB.doc(`assign/${u}`).set({zones},{merge:true});ALLASSIGN[u]=Object.assign({},ALLASSIGN[u],{zones});renderTeam()}catch(err){alert('No se pudieron guardar las zonas.')}return}
   if(e.target.id==='grpForm'){e.preventDefault();const st=$('#gSt'),name=$('#gName').value.trim(),mem=[...e.target.querySelectorAll('input[type=checkbox]:checked')].map(x=>x.value);
     if(!name){st.className='status err';st.textContent='Ponle nombre al grupo.';return}if(!mem.length){st.className='status err';st.textContent='Elige al menos un atleta.';return}
     TEAM.groups=TEAM.groups||{};TEAM.groups['g'+Date.now().toString(36)]={name,members:mem};try{await saveTeam();renderTeam()}catch(err){st.className='status err';st.textContent='No se pudo guardar.'}}
@@ -3464,20 +3495,147 @@ document.addEventListener('submit',async e=>{
     else{st.className='status err';st.textContent='No se pudo asignar. Revisa que tengan acceso a la app.'}}
 });
 
+/* ---------- Strava, zonas e IA para coaches ---------- */
+const HXC=window.HX_CONFIG||{},WURL=String(HXC.workerUrl||'').replace(/\/+$/,''),SCID=String(HXC.stravaClientId||'');
+const STRAVA_ON=()=>!!(WURL&&SCID);
+const ZN=['Z1','Z2','Z3','Z4','Z5'],HRP=[[.60,.70],[.70,.80],[.80,.87],[.87,.93],[.93,1]],SPF=[[.68,.80],[.80,.88],[.88,.96],[.96,1.03],[1.03,1.15]];
+function zonesOf(z){if(!z||!(z.fcmax||z.thr))return null;const o={hr:{},pace:{}};
+  ZN.forEach((k,i)=>{if(z.fcmax)o.hr[k]=[Math.round(z.fcmax*HRP[i][0]),Math.round(z.fcmax*HRP[i][1])];if(z.thr)o.pace[k]=[Math.round(z.thr/SPF[i][0]),Math.round(z.thr/SPF[i][1])]});return o}
+const zoneOfHr=(hr,zs)=>{if(!zs||!zs.hr.Z1||!hr)return -1;for(let i=4;i>=0;i--)if(hr>=zs.hr[ZN[i]][0])return i;return 0};
+const fmtPace=s=>s?fmtT(s)+'/km':'—';
+async function wpost(path,body){const r=await fetch(WURL+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'http '+r.status),{status:r.status});return j}
+
+/* --- atleta: conectar y sincronizar --- */
+let STRAVA=null,STRBUSY=false,STRMSG='';
+function stravaAuthUrl(){return `https://www.strava.com/oauth/authorize?client_id=${encodeURIComponent(SCID)}&response_type=code&redirect_uri=${encodeURIComponent(location.origin+location.pathname)}&approval_prompt=auto&scope=read,activity:read_all&state=hxstrava`}
+async function stravaInit(){if(!STRAVA_ON()||!DB||!UID)return;
+  try{const s=await DB.doc(`data/users/${UID}/strava`).get();STRAVA=s.exists?Object.assign({},s.data()):null}catch(e){}
+  const q=new URLSearchParams(location.search);
+  if(q.get('state')==='hxstrava'){const code=q.get('code');try{history.replaceState(null,'',location.pathname)}catch(e){}
+    if(code&&/activity:read/.test(q.get('scope')||'')){STRBUSY=true;renderMiCoach();
+      try{const t=await wpost('/strava/token',{code});STRAVA={access_token:t.access_token,refresh_token:t.refresh_token,expires_at:t.expires_at,athlete:t.athlete||null,lastSync:0};
+        await DB.doc(`data/users/${UID}/strava`).set(STRAVA);STRMSG='Strava conectado.'}catch(e){STRMSG='No se pudo conectar Strava. Intenta otra vez.'}STRBUSY=false}
+    else if(code)STRMSG='Para que funcione, deja marcada la casilla de ver tus actividades.';
+    try{showView('mic')}catch(e){}}
+  renderMiCoach();stravaSync(false)}
+async function stravaToken(){if(!STRAVA)return null;if((STRAVA.expires_at||0)*1000>Date.now()+90e3)return STRAVA.access_token;
+  const t=await wpost('/strava/token',{refresh_token:STRAVA.refresh_token});Object.assign(STRAVA,{access_token:t.access_token,refresh_token:t.refresh_token||STRAVA.refresh_token,expires_at:t.expires_at});
+  await DB.doc(`data/users/${UID}/strava`).set(STRAVA);return STRAVA.access_token}
+function summarizeRun(a){const km=Math.round((a.distance||0)/10)/100,s=a.moving_time||0;
+  return {id:String(a.id),d:String(a.start_date_local||'').slice(0,10),n:String(a.name||'Carrera').slice(0,60),km,s,p:km?Math.round(s/km):0,hr:Math.round(a.average_heartrate||0),hm:Math.round(a.max_heartrate||0),el:Math.round(a.total_elevation_gain||0)}}
+async function stravaSync(force){if(!STRAVA||STRBUSY||!DB||!UID)return;if(!force&&Date.now()-(STRAVA.lastSync||0)<3*36e5)return;
+  STRBUSY=true;STRMSG=force?'Sincronizando…':'';renderMiCoach();
+  try{const tok=await stravaToken();
+    const act=(ACT.find(a=>a.id===UID)||{});let prev=[];try{const s=await DB.doc(`activity/${UID}`).get();if(s.exists&&Array.isArray(s.data().runs))prev=s.data().runs.map(x=>Object.assign({},x))}catch(e){}
+    const after=Math.floor((Date.now()-28*864e5)/1000);
+    const list=await wpost('/strava/get',{token:tok,path:'athlete/activities',query:{after,per_page:40}});
+    const runs=(Array.isArray(list)?list:[]).filter(a=>/Run/.test(a.sport_type||a.type||'')).map(a=>Object.assign(summarizeRun(a),{_hr:!!a.has_heartrate}));
+    const byId=Object.fromEntries(prev.map(r=>[r.id,r]));const zs=zonesOf(MYASSIGN.zones);let streams=0;
+    for(const r of runs){const old=byId[r.id];if(old&&(old.zt||!zs||!r._hr)){Object.assign(r,{zt:old.zt});continue}
+      if(zs&&zs.hr.Z1&&r._hr&&streams<6){streams++;try{const st=await wpost('/strava/get',{token:tok,path:`activities/${r.id}/streams`,query:{keys:'heartrate,time',key_by_type:'true'}});
+        const hr=(st.heartrate||{}).data||[],tm=(st.time||{}).data||[],sec=[0,0,0,0,0];let tot=0;
+        for(let i=1;i<hr.length;i++){const dt=Math.min(30,Math.max(0,(tm[i]||0)-(tm[i-1]||0)));const z=zoneOfHr(hr[i],zs);if(z>=0){sec[z]+=dt;tot+=dt}}
+        if(tot)r.zt=sec.map(x=>Math.round(x/tot*100))}catch(e){}}}
+    runs.forEach(r=>delete r._hr);
+    const merged=Object.values(Object.assign(byId,Object.fromEntries(runs.map(r=>[r.id,r])))).sort((a,b)=>a.d<b.d?1:-1).slice(0,40);
+    await DB.doc(`activity/${UID}`).set({runs:merged,stravaAt:Date.now(),nick:(PROFILE&&PROFILE.nick)||act.nick||''},{merge:true});
+    // ligar corridas con los entrenos de carrera del mismo día
+    const items=JSON.parse(JSON.stringify(MYASSIGN.items||{}));let ch=false;
+    Object.values(items).forEach(x=>{if(!x.wk||x.wk.kind!=='carrera')return;const r=merged.find(r=>r.d===x.date);if(!r)return;
+      if(x.done&&x.done.strava&&x.done.strava.id===r.id&&JSON.stringify(x.done.strava)===JSON.stringify(r))return;
+      x.done=Object.assign({at:Date.now(),total:r.s},x.done||{},{strava:r});ch=true});
+    if(ch){const b=JSON.parse(JSON.stringify(MYASSIGN));b.items=items;await DB.doc(`assign/${UID}`).set(b)}
+    STRAVA.lastSync=Date.now();await DB.doc(`data/users/${UID}/strava`).set(STRAVA);
+    STRMSG=force?`Listo: ${runs.length} corridas de las últimas 4 semanas.`:''}
+  catch(e){STRMSG=e&&e.status===429?'Strava está saturado, intenta en 15 minutos.':e&&(e.status===401||e.status===400)?'Se venció el permiso de Strava. Vuelve a conectarlo.':'No se pudo sincronizar con Strava.'}
+  STRBUSY=false;renderMiCoach()}
+function stravaCard(){if(!STRAVA_ON()||!DB||!UID)return '';
+  const ago=STRAVA&&STRAVA.lastSync?Math.round((Date.now()-STRAVA.lastSync)/6e4):null;
+  return `<section class="card strava"><div class="strhd"><span class="strlogo" aria-hidden="true">S</span><div><h3>Strava</h3><p class="status" style="margin:0">${STRAVA?`Conectado${STRAVA.athlete&&STRAVA.athlete.firstname?' como '+esc(STRAVA.athlete.firstname):''}${ago!=null?` · revisado ${ago<1?'hace un momento':ago<60?`hace ${ago} min`:`hace ${Math.round(ago/60)} h`}`:''}`:'Conéctalo y tus corridas del reloj llegan solas. Tu coach ve tus kilómetros, ritmos y si vas en la zona.'}</p></div></div>
+    <div class="actions" style="margin-top:10px">${STRAVA?`<button class="btn main" type="button" id="strSync"${STRBUSY?' disabled':''}>${STRBUSY?'Sincronizando…':'Sincronizar ahora'}</button><button class="btn ghost" type="button" id="strOff">Desconectar</button>`:`<a class="btn main strbtn" href="${esc(stravaAuthUrl())}">Conectar con Strava</a>`}<span class="status" role="status">${esc(STRMSG)}</span></div></section>`}
+document.addEventListener('click',async e=>{
+  if(e.target.closest('#strSync')){stravaSync(true);return}
+  const off=e.target.closest('#strOff');if(off){if(!off.classList.contains('confirm')){off.classList.add('confirm');off.textContent='¿Desconectar? Sí';return}
+    try{await DB.doc(`data/users/${UID}/strava`).delete()}catch(err){}STRAVA=null;STRMSG='Strava desconectado.';renderMiCoach()}});
+
+/* --- tarjeta de carrera (como la ve el atleta) --- */
+function runSpec(wk){const R=wk&&wk.run;if(!R)return null;const iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
+  return {label:RUNT[R.type]||'Carrera',reps:iv||fk?String(R.reps):'',dist:iv?R.rep:fk?`${R.fast}′ rápido / ${R.slow}′ suave`:`${R.dist} ${R.unit==='min'?'min':'km'}`,zone:fk?'Z4/Z2':R.zone,pause:iv&&R.rec?`${R.rec} s`:'',pace:R.pace}}
+function runCardHtml(wk,zs,done){const sp=runSpec(wk);if(!sp)return '';const z=sp.zone&&zs?sp.zone.split('/')[0]:null;
+  const hr=z&&zs.hr[z]?`${zs.hr[z][0]} a ${zs.hr[z][1]}`:'',pc=sp.pace?fmtPace(paceSec(sp.pace)):z&&zs.pace[z]?`${fmtT(zs.pace[z][0])} a ${fmtT(zs.pace[z][1])}`:'';
+  const st=done&&done.strava;let res='';
+  if(st){const tz=z?ZN.indexOf(z):-1,inz=st.zt&&tz>=0?st.zt[tz]:null,up=st.zt&&tz>=0?st.zt.slice(tz+1).reduce((a,b)=>a+b,0):null;
+    const cls=inz==null?'':inz>=60?'okt':up>30?'badt':'warnt';
+    res=`<div class="rcres"><span>Hecho en Strava</span><b>${st.km} km · ${fmtPace(st.p)}${st.hr?` · ${st.hr} ppm`:''}</b>${inz!=null?`<span class="${cls}">${inz}% en ${z}${up>30?' · muy fuerte':''}</span>`:''}</div>`}
+  return `<div class="rcard"><div class="rchd"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="15" cy="4" r="2.2" fill="currentColor"/><path d="M13 7l-4 2-1 4M13 7l2 5 4 1M12 12l-3 5-4 1M15 12l-1 5 3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>${esc(sp.label)}</b></div>
+    <div class="rcgrid"><span>Reps</span><span>Dist/tiempo</span><span>Zona</span><span>Pausa</span><b>${esc(sp.reps||'—')}</b><b>${esc(sp.dist)}</b><b>${esc(sp.zone||'—')}</b><b>${esc(sp.pause||'—')}</b></div>
+    ${hr||pc?`<div class="rcz">${hr?`<div><span>FC (ppm)</span><b>${hr}</b></div>`:''}${pc?`<div><span>Ritmo por km</span><b>${pc}</b></div>`:''}</div>`:''}${res}</div>`}
+
+/* --- coach: análisis por atleta --- */
+let AIATH={},AIBUSYR=false,AIMSG='',OPENATH='';
+function athStats(u){const now=todayKey(),from=addDays(now,-14),as=ALLASSIGN[u]||{},items=Object.values(as.items||{}),zs=zonesOf(as.zones);
+  const past=items.filter(x=>x.date>=from&&(x.date<now||x.done));
+  const runItems=past.filter(x=>x.wk&&x.wk.kind==='carrera');
+  const done=past.filter(x=>x.done).length,kmPlan=runItems.reduce((a,x)=>a+(+x.wk.km||0),0);
+  const a=ACT.find(x=>x.id===u)||{},runs=(a.runs||[]).filter(r=>r.d>=from),kmReal=Math.round(runs.reduce((s,r)=>s+(r.km||0),0)*10)/10;
+  const zc=runItems.filter(x=>x.done&&x.done.strava&&x.done.strava.zt&&x.wk.run&&ZN.includes(x.wk.run.zone)).map(x=>{const t=ZN.indexOf(x.wk.run.zone),zt=x.done.strava.zt;return {in:zt[t],up:zt.slice(t+1).reduce((p,q)=>p+q,0),dn:zt.slice(0,t).reduce((p,q)=>p+q,0)}});
+  const avg=k=>zc.length?Math.round(zc.reduce((s,z)=>s+z[k],0)/zc.length):null;
+  const lastD=[a.last?todayKey(new Date(a.last)):'',(a.runs||[])[0]?a.runs[0].d:''].filter(Boolean).sort().pop()||'';
+  const idle=lastD?Math.round((new Date(now+'T12:00:00')-new Date(lastD+'T12:00:00'))/864e5):null;
+  const f=[];let sc=0;
+  if(idle==null){f.push('Sin entrenos registrados');sc+=2}else if(idle>=7){f.push(`${idle} días sin entrenar`);sc+=3}else if(idle>=4){f.push(`${idle} días sin entrenar`);sc+=1}
+  if(past.length>=2&&done/past.length<.6){f.push(`Hizo ${done} de ${past.length}`);sc+=3}
+  if(kmPlan>=5&&a.stravaAt){const r=kmReal/kmPlan;if(r<.7){f.push(`Le falta volumen: ${kmReal} de ${Math.round(kmPlan)} km`);sc+=2}else if(r>1.3){f.push(`Se pasa de volumen: ${kmReal} de ${Math.round(kmPlan)} km`);sc+=2}}
+  const zin=avg('in'),zup=avg('up'),zdn=avg('dn');
+  if(zin!=null&&zin<55&&zup>30){f.push(`Fuera de zona: corre muy fuerte (${zin}% en zona)`);sc+=4}else if(zin!=null&&zin<55&&zdn>40){f.push(`Más suave de lo pedido (${zin}% en zona)`);sc+=1}
+  if(!a.stravaAt)f.push('Sin Strava');
+  if(!zs)f.push('Sin zonas');
+  return {u,sc,st:sc>=4?'bad':sc>=2?'warn':'ok',f,done,n:past.length,kmPlan:Math.round(kmPlan*10)/10,kmReal,zin,zup,idle,runs:(a.runs||[]).slice(0,8),zs,strava:!!a.stravaAt}}
+function aiNote(u){const ai=TEAM.ai;if(!ai||!ai.a||Date.now()-(ai.at||0)>3*864e5)return null;return ai.a[u]||null}
+function athPayload(s){const as=ALLASSIGN[s.u]||{};const recent=Object.values(as.items||{}).filter(x=>x.wk&&x.wk.kind==='carrera').sort((a,b)=>a.date<b.date?1:-1).slice(0,8).map(x=>({fecha:x.date,pedido:x.wk.title,zona:x.wk.run&&x.wk.run.zone,km:x.wk.km||null,hecho:!!x.done,real:x.done&&x.done.strava?{km:x.done.strava.km,ritmo:fmtPace(x.done.strava.p),fc:x.done.strava.hr,tiempoEnZonas:x.done.strava.zt}:null}));
+  return {id:s.u,nombre:nickOf(s.u),asignados14d:s.n,hechos14d:s.done,kmPlaneados:s.kmPlan,kmReales:s.kmReal,pctEnZona:s.zin,pctArribaDeZona:s.zup,diasSinEntrenar:s.idle,tieneStrava:s.strava,
+    zonas:s.zs?{fcMax:as.zones.fcmax||null,ritmoUmbral:as.zones.thr?fmtPace(as.zones.thr):null}:null,corridas:s.runs.map(r=>({fecha:r.d,km:r.km,ritmo:fmtPace(r.p),fc:r.hr||null,fcMax:r.hm||null,desnivel:r.el,tiempoEnZonas:r.zt||null})),entrenos:recent}}
+function prioHtml(ath){if(!ath.length)return '';
+  const L=ath.map(athStats).map(s=>Object.assign(s,{ai:aiNote(s.u)}));
+  L.sort((a,b)=>((a.ai?a.ai.p:9)-(b.ai?b.ai.p:9))||(b.sc-a.sc)||nickOf(a.u).localeCompare(nickOf(b.u),'es'));
+  const c={bad:0,warn:0,ok:0};L.forEach(s=>c[s.ai?['','bad','warn','ok'][s.ai.p]||s.st:s.st]++);
+  const det=s=>{const ai=AIATH[s.u],z=(ALLASSIGN[s.u]||{}).zones||{};
+    return `<div class="pdet"><form class="zform" data-zf="${esc(s.u)}"><span class="flabel">Zonas del atleta</span><label>FC máxima<input type="number" name="fcmax" min="120" max="230" value="${esc(z.fcmax||'')}" placeholder="ej. 186"></label><label>Ritmo umbral (por km)<input type="text" name="thr" value="${esc(z.thr?fmtT(z.thr):'')}" placeholder="ej. 4:50" inputmode="numeric"></label><button class="btn" type="submit">Guardar zonas</button></form>
+      ${s.zs?`<div class="zrow">${ZN.map(k=>`<span><b>${k}</b>${s.zs.hr[k]?s.zs.hr[k].join('–')+' ppm':''}${s.zs.pace[k]?`<br>${fmtT(s.zs.pace[k][0])}–${fmtT(s.zs.pace[k][1])}`:''}</span>`).join('')}</div>`:''}
+      ${s.runs.length?`<div class="tscroll"><table class="ptable"><thead><tr><th>Fecha</th><th>Km</th><th>Ritmo</th><th>FC</th><th>% Z1/Z2/Z3/Z4/Z5</th></tr></thead><tbody>${s.runs.map(r=>`<tr><td>${esc(r.d.slice(5))}</td><td>${r.km}</td><td>${fmtPace(r.p)}</td><td>${r.hr||'—'}</td><td style="white-space:nowrap">${r.zt?r.zt.join('/'):'—'}</td></tr>`).join('')}</tbody></table></div>`:`<p class="status">${s.strava?'Sin corridas en las últimas 4 semanas.':'Todavía no conecta Strava. Pídele que entre a "Mi coach" y toque "Conectar con Strava".'}</p>`}
+      ${WURL?`<div class="actions"><button class="btn main" type="button" data-aiath="${esc(s.u)}"${AIBUSYR?' disabled':''}>Analizar con IA</button></div>`:''}
+      ${ai?ai.error?`<p class="status err">${esc(ai.error)}</p>`:`<div class="aires"><p><b>${{subir:'Sugerencia: subir carga',mantener:'Sugerencia: mantener',bajar:'Sugerencia: bajar carga'}[ai.accion]||''}</b> · ${esc(ai.ajuste)}</p><p>${esc(ai.resumen)}</p>${ai.fallas&&ai.fallas.length?`<ul>${ai.fallas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}
+        <p class="cnote">“${esc(ai.mensaje)}”</p>${(()=>{const m=(MYATH||[]).find(a=>a.id===s.u),ph=m&&m.phone;return ph?`<a class="btn" href="https://wa.me/52${esc(ph)}?text=${encodeURIComponent(ai.mensaje)}" target="_blank" rel="noopener">Mandárselo por WhatsApp</a>`:''})()}<p class="status" style="margin:6px 0 0">Es una sugerencia: tú decides el ajuste.</p></div>`:''}</div>`};
+  return `<section class="card" style="margin-bottom:16px"><h3>Quién necesita atención</h3>
+    <p class="lede" style="font-size:13px">Primero los que van fuera de zona, no entrenan o se pasan o se quedan cortos de volumen. Últimas 2 semanas.</p>
+    <div class="cstats"><div><b style="color:var(--bad)">${c.bad}</b><small>Atender ya</small></div><div><b style="color:var(--warn)">${c.warn}</b><small>Vigilar</small></div><div><b style="color:var(--teal)">${c.ok}</b><small>Van bien</small></div></div>
+    ${WURL?`<div class="actions"><button class="btn" type="button" id="aiRoster"${AIBUSYR?' disabled':''}>${AIBUSYR?'La IA está revisando…':'Revisar a todos con IA'}</button><span class="status" role="status">${esc(AIMSG)}${TEAM.ai&&TEAM.ai.at&&!AIMSG?'Última revisión: '+esc(fmtD(TEAM.ai.at)):''}</span></div>`:''}
+    <ul class="plist">${L.map(s=>{const st=s.ai?['','bad','warn','ok'][s.ai.p]||s.st:s.st;return `<li class="${st}${OPENATH===s.u?' open':''}"><button type="button" class="phd" data-pa="${esc(s.u)}" aria-expanded="${OPENATH===s.u}"><span class="pdot"></span><span class="pnm"><b>${esc(nickOf(s.u))}</b><small>${esc(s.ai?s.ai.m:(s.f.filter(x=>x!=='Sin zonas'&&x!=='Sin Strava').join(' · ')||'Va bien'))}</small></span><span class="pkm">${s.kmReal} km</span></button>${OPENATH===s.u?det(s):''}</li>`}).join('')}</ul></section>`}
+async function aiRoster(){const ath=allAth();if(!ath.length||!WURL)return;AIBUSYR=true;AIMSG='';renderTeam();
+  try{const data=ath.slice(0,120).map(u=>athPayload(athStats(u)));const r=await wpost('/analizar',{mode:'roster',data:{atletas:data}});
+    const a={};(r.atletas||[]).forEach(x=>{if(x&&x.id)a[x.id]={p:Math.max(1,Math.min(3,+x.prioridad||2)),m:String(x.motivo||'').slice(0,120),acc:x.accion}});
+    TEAM.ai={at:Date.now(),a};await saveTeam().catch(()=>{});AIMSG=`Listo: la IA revisó a ${Object.keys(a).length} atletas.`}
+  catch(e){AIMSG='No se pudo conectar con la IA. Intenta otra vez.'}
+  AIBUSYR=false;renderTeam()}
+async function aiAthlete(u){AIBUSYR=true;renderTeam();
+  try{AIATH[u]=await wpost('/analizar',{mode:'atleta',data:athPayload(athStats(u))})}catch(e){AIATH[u]={error:'No se pudo conectar con la IA.'}}
+  AIBUSYR=false;renderTeam()}
+
 /* ---------- Mi coach (lo que ve el atleta) ---------- */
 function renderMiCoach(){
   const el=$('#micBody');if(!el)return;
   if(!DB||!UID){el.innerHTML=`<div class="empty"><strong>Entra con tu cuenta</strong>Aquí verás los entrenos que te mande tu coach.</div>`;return}
   const items=Object.values(MYASSIGN.items||{}).sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:(a.at||0)-(b.at||0));
-  if(!items.length){el.innerHTML=`<div class="empty"><strong>Tu coach todavía no te manda entrenos</strong>Cuando te asigne uno, aparece aquí con la fecha y sus notas.</div>`;return}
+  const sc=stravaCard(),zs=zonesOf(MYASSIGN.zones);
+  if(!items.length){el.innerHTML=sc+`<div class="empty"><strong>Tu coach todavía no te manda entrenos</strong>Cuando te asigne uno, aparece aquí con la fecha y sus notas.</div>`;return}
   const today=todayKey(),now=items.filter(x=>x.date===today),next=items.filter(x=>x.date>today),past=items.filter(x=>x.date<today).reverse();
   const card=x=>{const w=x.wk||{blocks:[]},mins=w.minutes||Math.round((w.blocks||[]).reduce((a,b)=>a+(b.dur||0),0)/60);
     const exs=[];(w.blocks||[]).forEach(b=>{if(/calentamiento|enfriamiento/i.test(b.name||''))return;b.steps.forEach(s=>{const d=ST[s.k];if(d&&s.k!=='easy'&&!exs.find(e=>e.k===s.k))exs.push({k:s.k,n:d.name,a:s.amt||d.amt})})});
     return `<article class="hcard${x.done?' isdone':''}"><div class="hrow"><div class="hmain"><div class="hk">${esc(fmtD(new Date(x.date+'T12:00:00').getTime()))} · De ${esc(x.byNick||'tu coach')}${x.group?' · '+esc(x.group):''}</div><div class="ht">${esc(w.title||'Entreno')}</div></div><div class="htot">${mins} min</div></div>
-    ${x.note?`<p class="cnote">“${esc(x.note)}”</p>`:''}
-    <div class="hdet">${exs.slice(0,10).map(e=>`<span>${esc(e.n)} <b>${esc(e.a||'')}</b></span>`).join('')}</div>
+    ${w.run?runCardHtml(w,zs,x.done):`<div class="hdet">${exs.slice(0,10).map(e=>`<span>${esc(e.n)} <b>${esc(e.a||'')}</b></span>`).join('')}</div>`}
+    ${x.note?`<div class="cmsg"><span>Mensaje de tu coach</span><p>${esc(x.note)}</p></div>`:''}
     <div class="hact"><button class="btn${x.done?'':' main'}" type="button" data-micgo="${esc(x.id)}">${x.done?'Repetir':'Empezar entrenamiento'}</button>${x.done?`<span class="okt">Hecho${x.done.total?' · '+fmtT(x.done.total):''}</span>`:`<button class="btn ghost" type="button" data-micdone="${esc(x.id)}">Marcar hecho</button>`}</div></article>`};
-  el.innerHTML=(now.length?`<h3 class="hday">Hoy</h3><div class="hlist">${now.map(card).join('')}</div>`:'')+
+  el.innerHTML=sc+(now.length?`<h3 class="hday">Hoy</h3><div class="hlist">${now.map(card).join('')}</div>`:'')+
     (next.length?`<h3 class="hday">Próximos</h3><div class="hlist">${next.map(card).join('')}</div>`:'')+
     (!now.length&&!next.length?`<div class="empty" style="margin-bottom:12px"><strong>No tienes entrenos pendientes</strong>Abajo están los anteriores.</div>`:'')+
     (past.length?`<h3 class="hday">Anteriores</h3><div class="hlist">${past.slice(0,20).map(card).join('')}</div>`:'');
@@ -3676,7 +3834,7 @@ function aiTools(){
       execute:inp=>{clearPain(inp.zona?String(inp.zona):null);return {ok:true}}}];
 }
 /* servidor propio del coach (para la app fuera de Claude). Se llena con la dirección del Worker. */
-const AIURL='';
+const AIURL=WURL?WURL+'/chat':'';
 async function aiAskWeb(q){
   AICHAT.push({role:'user',content:q.trim()});AICHAT=AICHAT.slice(-16);AIBUSY=true;renderAI();
   const log=$('#aiLog'),bub=document.createElement('div');bub.className='msg bot';bub.textContent='Pensando…';log.appendChild(bub);log.scrollTop=log.scrollHeight;
@@ -3798,10 +3956,11 @@ function makeLocalBackend(){
   DB.doc('wods/staff').onSnapshot(s=>{STAFF=s.exists&&s.data().coaches?{coaches:Object.assign({},s.data().coaches)}:{coaches:{}};$('[data-v=coach]').hidden=!isCoachUser();subAssign();renderTeam()},()=>{});
   DB.doc('wods/comps').onSnapshot(s=>{COMPS=s.exists&&Array.isArray(s.data().list)?{list:s.data().list.map(x=>Object.assign({},x))}:{list:[]};renderComps()},()=>{});
   subAssign();
-  if(UID){DB.doc(`teams/${UID}`).onSnapshot(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));TEAM={athletes:uidList(d.athletes),groups:d.groups||{}}}renderTeam()},()=>{});
+  if(UID){DB.doc(`teams/${UID}`).onSnapshot(s=>{if(s.exists){const d=JSON.parse(JSON.stringify(s.data()));TEAM={athletes:uidList(d.athletes),groups:d.groups||{},ai:d.ai||null}}renderTeam()},()=>{});
     DB.doc(`assign/${UID}`).onSnapshot(s=>{MYASSIGN=s.exists?JSON.parse(JSON.stringify(s.data())):{items:{}};if(!MYASSIGN.items)MYASSIGN.items={};renderMiCoach()},()=>{});
     DB.doc(`data/users/${UID}/pain`).get().then(s=>{if(s.exists&&Array.isArray(s.data().list)){const loc=PAIN.reduce((m,p)=>Math.max(m,p.at||0),0),rem=s.data().list;if(rem.reduce((m,p)=>Math.max(m,p.at||0),0)>loc){PAIN=rem.map(x=>Object.assign({},x));try{localStorage.setItem('hx-pain',JSON.stringify(PAIN))}catch(e){}renderAll()}}}).catch(()=>{});
     DB.doc(`data/users/${UID}/comp`).get().then(s=>{if(s.exists){MYCOMP=Object.assign({},s.data());lsSet('mycomp',MYCOMP);renderComps();renderPlan()}}).catch(()=>{});}
+  if(UID)stravaInit();
   if(UID)DB.collection(`data/users/${UID}/sessions`).orderBy('at','desc').limit(300).onSnapshot(s=>{SESS=s.docs.map(d=>({_id:d.id,...d.data()}));renderProg();if(SS&&!$('#sess').hidden&&!document.activeElement.matches('input'))renderSession()},()=>{SESS=[];renderProg()});
 })();
 

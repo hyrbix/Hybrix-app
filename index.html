@@ -358,6 +358,12 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .cbmode{margin-bottom:12px}.cbmode{flex-wrap:wrap}
 .cbcat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}.cbcat button{padding:13px 8px;font-size:15px;letter-spacing:.08em}
 .fzpre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.fzpre .flabel{width:100%}.fzchip{padding:8px 14px;font-size:12px}
+.rbhead,.rbrows li{display:grid;grid-template-columns:22px 64px minmax(0,1.4fr) 74px minmax(0,1fr) 92px 34px;gap:6px;align-items:center}
+.rbhead{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:0 0 4px}
+.rbrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.rbn{font-family:var(--num);color:var(--teal);font-size:18px;text-align:center}
+.rbrows select,.rbrows input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 8px;color:var(--ink);font:inherit;font-size:14px}
+.rcsub{grid-column:1/-1;font-size:12px;color:var(--teal);margin:-2px 0 6px}.rcb b{font-size:16px}
+@media (max-width:620px){.rbhead{display:none}.rbrows li{grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}.rbrows li .rbn{grid-column:1/-1;text-align:left}.rbrows .fzf span{display:block}.rbrows li .del{grid-column:1/-1;justify-self:end}}
 .fzhead,.fzrows li{display:grid;grid-template-columns:minmax(0,2.2fr) 64px minmax(0,1fr) minmax(0,1.1fr) 84px 34px;gap:6px;align-items:center}
 .fzf{display:flex;flex-direction:column;gap:3px;min-width:0}.fzf span{display:none;font-size:10px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .fzhead{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:0 0 4px}
@@ -3366,14 +3372,28 @@ function syncAthSubs(){if(!CLOUD()||OWNER||!DB)return;const want=new Set(allAth(
   want.forEach(u=>{if(ATHSUB[u])return;ATHSUB[u]=[
     DB.doc(`assign/${u}`).onSnapshot(s=>{if(s.exists)ALLASSIGN[u]=s.data();else delete ALLASSIGN[u];renderTeam()},()=>{}),
     DB.doc(`activity/${u}`).onSnapshot(s=>{ACT=ACT.filter(a=>a.id!==u);if(s.exists)ACT.push({id:u,...s.data()});renderCoach()},()=>{})]})}
-const RUNT={rodaje:'Rodaje suave',fondo:'Fondo largo',tempo:'Tempo',intervalos:'Intervalos',cuestas:'Cuestas',fartlek:'Fartlek'};
+const RUNT={rodaje:'Rodaje suave',fondo:'Fondo largo',tempo:'Tempo',intervalos:'Intervalos',bloques:'Por bloques (varios intervalos)',cuestas:'Cuestas',fartlek:'Fartlek'};
+const RBDEF=[{reps:2,rep:'1 km',zone:'Z4',pace:'',rec:120},{reps:3,rep:'2 km',zone:'Z4',pace:'',rec:120},{reps:1,rep:'15 min',zone:'Z3',pace:'',rec:0}];
+const repKm=rep=>{rep=String(rep||'').toLowerCase().replace(',','.');return /km/.test(rep)?parseFloat(rep)||0:/\d\s*m\b/.test(rep)?(parseFloat(rep)||0)/1000:0};
+const repMin=rep=>/min/.test(String(rep||''))?parseFloat(String(rep).replace(',','.'))||0:0;
+function runBlocks(R){return (Array.isArray(R.blocks)&&R.blocks.length?R.blocks:RBDEF).map(b=>({reps:Math.max(1,Math.min(30,+b.reps||1)),rep:String(b.rep||'1 km').trim(),zone:ZN.includes(b.zone)?b.zone:'Z3',pace:b.pace||'',rec:Math.max(0,Math.min(900,+b.rec||0))}))}
 const ZDESC={Z1:'muy suave',Z2:'suave, puedes platicar',Z3:'moderado',Z4:'fuerte, umbral',Z5:'muy fuerte'};
 const paceSec=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):0};
 function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?` · ${fmtT(pc)}/km`:'',zTxt=` · ${z}`;
   const blocks=[];const wu=R.wu!==false;
   if(wu)blocks.push({kind:'timed',name:'Calentamiento',dur:600,steps:[{k:'run',amt:'10 min trote suave · Z1',dur:600}]});
   let title=(CB.title||'').trim(),desc='';
-  if(R.type==='intervalos'||R.type==='cuestas'){const n=Math.max(1,Math.min(30,+R.reps||6)),rep=(R.rep||'800 m').trim(),rec=Math.max(0,Math.min(600,+R.rec||90));
+  if(R.type==='bloques'){const BL=runBlocks(R);let tot=0;const parts=[];
+    BL.forEach((b,bi)=>{const pc2=paceSec(b.pace),km=repKm(b.rep),mins=repMin(b.rep),work=mins?mins*60:km?(pc2?km*pc2:estSec('run',km+' km')):estSec('run',b.rep);
+      const amt=`${b.rep} · ${b.zone}${pc2?` · ${fmtT(pc2)}/km`:''}`;
+      for(let i=0;i<b.reps;i++){tot++;
+        if(mins)blocks.push({kind:'timed',name:`Bloque ${bi+1} · ${b.reps>1?`${i+1} de ${b.reps}`:b.rep}`,short:`Bloque ${bi+1}`,dur:Math.round(mins*60),steps:[{k:'run',amt,dur:Math.round(mins*60)}]});
+        else{const target=r30(work*1.1)||60;blocks.push({kind:'round',name:`Bloque ${bi+1} · ${i+1} de ${b.reps}`,short:`Bloque ${bi+1}`,dur:target+30,target,steps:[{k:'run',amt}]})}
+        const last=bi===BL.length-1&&i===b.reps-1;
+        if(b.rec&&!last)blocks.push({kind:'timed',name:'Recuperación',short:'Recupera',dur:b.rec,steps:[{k:'easy',amt:`${b.rec>=60?Math.round(b.rec/6)/10+' min':b.rec+' s'} trote o caminata`,dur:b.rec}]})}
+      parts.push(`${b.reps>1?b.reps+' × ':''}${b.rep} ${b.zone}`)});
+    title=title||parts.join(' + ');desc=BL.map(b=>`${b.reps>1?b.reps+' de ':''}${b.rep} en ${b.zone}${b.pace?' a '+b.pace+'/km':''}${b.rec?`, recupera ${b.rec} s`:''}`).join('; ')+'.'}
+  else if(R.type==='intervalos'||R.type==='cuestas'){const n=Math.max(1,Math.min(30,+R.reps||6)),rep=(R.rep||'800 m').trim(),rec=Math.max(0,Math.min(600,+R.rec||90));
     const km=/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0,mins=/min/.test(rep)?parseFloat(rep)||0:0;
     const work=mins?mins*60:km?(pc?km*pc:estSec('run',rep)):estSec('run',rep),target=r30(work*1.1)||60;
     for(let i=0;i<n;i++){blocks.push({kind:'round',name:`${R.type==='cuestas'?'Cuesta':'Repetición'} ${i+1} de ${n}`,dur:target+30,target,steps:[{k:'run',amt:`${rep}${R.type==='cuestas'?' en subida':''}${zTxt}${pTxt}`}]});
@@ -3389,7 +3409,10 @@ function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?`
   if(wu)blocks.push({kind:'timed',name:'Enfriamiento',dur:300,steps:[{k:'easy',amt:'5 min caminata y estirar',dur:300}]});
   const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
   const R2=JSON.parse(JSON.stringify(R));let km=0;
-  if(R.type==='intervalos'||R.type==='cuestas'){const rep=String(R.rep||'');km=(/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0)*(+R.reps||0)}
+  if(R.type==='bloques'){const BL=runBlocks(R);R2.blocks=BL;km=BL.reduce((a,b)=>a+b.reps*(repKm(b.rep)||(repMin(b.rep)?repMin(b.rep)/5.5:0)),0);
+    // zona principal (la del bloque más largo) para medir si el atleta respetó la zona
+    R2.zone=BL.slice().sort((a,b)=>b.reps*((repKm(b.rep)*5.5)||repMin(b.rep))-a.reps*((repKm(a.rep)*5.5)||repMin(a.rep)))[0].zone}
+  else if(R.type==='intervalos'||R.type==='cuestas'){const rep=String(R.rep||'');km=(/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0)*(+R.reps||0)}
   else if(R.type!=='fartlek'&&R.unit!=='min')km=+R.dist||0;
   if(wu)km+=2;
   return {id:'c'+Date.now().toString(36),title,desc,kind:'carrera',minutes:mins,blocks,run:R2,km:Math.round(km*10)/10};
@@ -3462,6 +3485,19 @@ function fzForm(){const ex=exList(FZEX),F=CB.fz;
     <button class="del" type="button" data-fzrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
   <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="fzAdd">+ Agregar ejercicio</button><label class="chk"><input type="checkbox" id="fzWu"${F.wu?' checked':''}> Calentamiento y enfriamiento</label></div>`}
 function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
+  if(R.type==='bloques'){if(!Array.isArray(R.blocks)||!R.blocks.length)R.blocks=JSON.parse(JSON.stringify(RBDEF));
+    const zo=z=>['Z1','Z2','Z3','Z4','Z5'].map(k=>`<option value="${k}"${z===k?' selected':''}>${k}</option>`).join('');
+    return `<div class="cbgrid"><label>Tipo<select id="rType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+    <p class="status" style="margin:0 0 8px">Arma la sesión en bloques, en orden. Ej.: 2 × 1 km en Z4, luego 3 × 2 km, luego 15 min en Z3.</p>
+    <div class="rbhead"><span>#</span><span>Reps</span><span>Cada una</span><span>Zona</span><span>Ritmo</span><span>Recupera (s)</span><span></span></div>
+    <ol class="rbrows">${R.blocks.map((b,i)=>`<li><b class="rbn">${i+1}</b>
+      <label class="fzf"><span>Reps</span><input type="number" data-rbn="${i}" min="1" max="30" value="${esc(b.reps)}"></label>
+      <label class="fzf"><span>Cada una</span><input type="text" data-rbd="${i}" value="${esc(b.rep)}" placeholder="1 km, 400 m o 15 min" autocomplete="off"></label>
+      <label class="fzf"><span>Zona</span><select data-rbz="${i}">${zo(b.zone)}</select></label>
+      <label class="fzf"><span>Ritmo</span><input type="text" data-rbp="${i}" value="${esc(b.pace||'')}" placeholder="4:30" inputmode="numeric" autocomplete="off"></label>
+      <label class="fzf"><span>Recupera (s)</span><input type="number" data-rbr="${i}" min="0" max="900" step="15" value="${esc(b.rec)}"></label>
+      <button class="del" type="button" data-rbrm="${i}" aria-label="Quitar bloque">✕</button></li>`).join('')}</ol>
+    <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="rbAdd">+ Agregar bloque</button><label class="chk"><input type="checkbox" id="rWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
   const zs=['Z1','Z2','Z3','Z4','Z5'].map(z=>`<option value="${z}"${R.zone===z?' selected':''}>${z} · ${ZDESC[z]}</option>`).join('');
   return `<div class="cbgrid">
     <label>Tipo<select id="rType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label>
@@ -3520,7 +3556,9 @@ function renderTeam(){
 }
 function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return;
   if(g('cbWho'))CB.who=g('cbWho').value;if(g('cbDate'))CB.date=g('cbDate').value;if(g('cbTitle'))CB.title=g('cbTitle').value;if(g('cbNote'))CB.note=g('cbNote').value;
-  const R=CB.run;if(g('rType'))R.type=g('rType').value;if(g('rZone'))R.zone=g('rZone').value;if(g('rReps'))R.reps=+g('rReps').value||6;if(g('rRep'))R.rep=g('rRep').value;if(g('rRec'))R.rec=+g('rRec').value;
+  const R=CB.run;if(g('rType'))R.type=g('rType').value;
+  if(Array.isArray(R.blocks)){document.querySelectorAll('[data-rbn]').forEach(x=>{R.blocks[+x.dataset.rbn].reps=+x.value||1});document.querySelectorAll('[data-rbd]').forEach(x=>{R.blocks[+x.dataset.rbd].rep=x.value});
+    document.querySelectorAll('[data-rbz]').forEach(x=>{R.blocks[+x.dataset.rbz].zone=x.value});document.querySelectorAll('[data-rbp]').forEach(x=>{R.blocks[+x.dataset.rbp].pace=x.value});document.querySelectorAll('[data-rbr]').forEach(x=>{R.blocks[+x.dataset.rbr].rec=+x.value||0})}if(g('rZone'))R.zone=g('rZone').value;if(g('rReps'))R.reps=+g('rReps').value||6;if(g('rRep'))R.rep=g('rRep').value;if(g('rRec'))R.rec=+g('rRec').value;
   if(g('rFast'))R.fast=+g('rFast').value||1;if(g('rSlow'))R.slow=+g('rSlow').value||1;if(g('rDist'))R.dist=+g('rDist').value||5;if(g('rUnit'))R.unit=g('rUnit').value;if(g('rPace'))R.pace=g('rPace').value;if(g('rWu'))R.wu=g('rWu').checked;
   if(g('hxTipo'))CB.hx.tipo=g('hxTipo').value;if(g('hxMin'))CB.hx.min=+g('hxMin').value||45;if(g('fzWu'))CB.fz.wu=g('fzWu').checked;
   document.querySelectorAll('[data-fzk]').forEach(x=>{const r=CB.fz.rows[+x.dataset.fzk];r.k=x.value});
@@ -3531,7 +3569,7 @@ function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return
   lsSet('coachdraft',CB)}
 let cbT=null;
 $('#coachTeam').addEventListener('toggle',e=>{if(e.target.id==='cbPv')CBPV=e.target.open},true);
-$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep,[data-fzr],[data-fzl]'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
+$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep,[data-fzr],[data-fzl],[data-rbd],[data-rbp]'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
 $('#coachTeam').addEventListener('change',e=>{if(!e.target.closest('#cbForm'))return;readCB();if(e.target.matches('select,input[type=checkbox],input[type=number]'))renderTeam()});
 $('#coachTeam').addEventListener('click',async e=>{
   const t=e.target;
@@ -3546,6 +3584,8 @@ $('#coachTeam').addEventListener('click',async e=>{
   const cc=t.closest('[data-cbc]');if(cc){readCB();if(CB.cat!==cc.dataset.cbc)CB.title='';CB.cat=cc.dataset.cbc;CBMSG=null;lsSet('coachdraft',CB);renderTeam();return}
   if(t.closest('#hxOtro')){readCB();CB.hx.seed=(+CB.hx.seed||1)+1;CBPV=true;lsSet('coachdraft',CB);renderTeam();return}
   const fp=t.closest('[data-fzp]');if(fp){readCB();CB.fz.rows=FZPRE[fp.dataset.fzp].map(([k,sets,reps,load,rest])=>({k,sets,reps,load,rest}));if(!CB.title)CB.title='Fuerza '+fp.dataset.fzp;CBPV=true;lsSet('coachdraft',CB);renderTeam();return}
+  if(t.closest('#rbAdd')){readCB();const B=CB.run.blocks||(CB.run.blocks=[]);const l=B[B.length-1];B.push(l?Object.assign({},l):{reps:1,rep:'1 km',zone:'Z3',pace:'',rec:90});lsSet('coachdraft',CB);renderTeam();return}
+  const rb=t.closest('[data-rbrm]');if(rb){readCB();CB.run.blocks.splice(+rb.dataset.rbrm,1);if(!CB.run.blocks.length)CB.run.blocks.push({reps:1,rep:'1 km',zone:'Z3',pace:'',rec:0});lsSet('coachdraft',CB);renderTeam();return}
   if(t.closest('#fzAdd')){readCB();CB.fz.rows.push({k:'goblet',sets:3,reps:'10',load:'',rest:60});lsSet('coachdraft',CB);renderTeam();return}
   const fr=t.closest('[data-fzrm]');if(fr){readCB();CB.fz.rows.splice(+fr.dataset.fzrm,1);lsSet('coachdraft',CB);renderTeam();return}
   if(t.closest('#cbAddRow')){readCB();CB.rows.push({k:'burpee',amt:''});lsSet('coachdraft',CB);renderTeam();return}
@@ -3638,7 +3678,13 @@ document.addEventListener('click',async e=>{
 /* --- tarjeta de carrera (como la ve el atleta) --- */
 function runSpec(wk){const R=wk&&wk.run;if(!R)return null;const iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
   return {label:RUNT[R.type]||'Carrera',reps:iv||fk?String(R.reps):'',dist:iv?R.rep:fk?`${R.fast}′ rápido / ${R.slow}′ suave`:`${R.dist} ${R.unit==='min'?'min':'km'}`,zone:fk?'Z4/Z2':R.zone,pause:iv&&R.rec?`${R.rec} s`:'',pace:R.pace}}
-function runCardHtml(wk,zs,done){const sp=runSpec(wk);if(!sp)return '';const z=sp.zone&&zs?sp.zone.split('/')[0]:null;
+function runCardHtml(wk,zs,done){
+  if(wk&&wk.run&&wk.run.type==='bloques'){const BL=runBlocks(wk.run),st=done&&done.strava;
+    const rng=(z,k)=>zs&&zs[k][z]?(k==='hr'?`${zs.hr[z][0]}–${zs.hr[z][1]}`:`${fmtT(zs.pace[z][0])}–${fmtT(zs.pace[z][1])}`):'';
+    return `<div class="rcard"><div class="rchd"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><circle cx="15" cy="4" r="2.2" fill="currentColor"/><path d="M13 7l-4 2-1 4M13 7l2 5 4 1M12 12l-3 5-4 1M15 12l-1 5 3 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Por bloques</b></div>
+      <div class="rcgrid rcb"><span>Reps</span><span>Dist/tiempo</span><span>Zona</span><span>Pausa</span>${BL.map(b=>`<b>${b.reps}</b><b>${esc(b.rep)}</b><b>${b.zone}</b><b>${b.rec?b.rec+' s':'—'}</b>${rng(b.zone,'hr')||b.pace||rng(b.zone,'pace')?`<small class="rcsub">${rng(b.zone,'hr')?rng(b.zone,'hr')+' ppm':''}${b.pace?' · '+esc(b.pace)+'/km':rng(b.zone,'pace')?' · '+rng(b.zone,'pace')+'/km':''}</small>`:''}`).join('')}</div>
+      ${st?`<div class="rcres"><span>Hecho en Strava</span><b>${st.km} km · ${fmtPace(st.p)}${st.hr?` · ${st.hr} ppm`:''}</b></div>`:''}</div>`}
+  const sp=runSpec(wk);if(!sp)return '';const z=sp.zone&&zs?sp.zone.split('/')[0]:null;
   const hr=z&&zs.hr[z]?`${zs.hr[z][0]} a ${zs.hr[z][1]}`:'',pc=sp.pace?fmtPace(paceSec(sp.pace)):z&&zs.pace[z]?`${fmtT(zs.pace[z][0])} a ${fmtT(zs.pace[z][1])}`:'';
   const st=done&&done.strava;let res='';
   if(st){const tz=z?ZN.indexOf(z):-1,inz=st.zt&&tz>=0?st.zt[tz]:null,up=st.zt&&tz>=0?st.zt.slice(tz+1).reduce((a,b)=>a+b,0):null;

@@ -349,6 +349,15 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .cbgrid label,.cbrow0 label,.cbsrc,.cbform>label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute);font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 .cbgrid .wide{grid-column:1/-1}
 .cbmode{margin-bottom:12px}.cbmode{flex-wrap:wrap}
+.cbcat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:14px}.cbcat button{padding:13px 8px;font-size:15px;letter-spacing:.08em}
+.fzpre{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:10px}.fzpre .flabel{width:100%}.fzchip{padding:8px 14px;font-size:12px}
+.fzhead,.fzrows li{display:grid;grid-template-columns:minmax(0,2.2fr) 64px minmax(0,1fr) minmax(0,1.1fr) 84px 34px;gap:6px;align-items:center}
+.fzf{display:flex;flex-direction:column;gap:3px;min-width:0}.fzf span{display:none;font-size:10px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.fzhead{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:0 0 4px}
+.fzrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fzrows select,.fzrows input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 8px;color:var(--ink);font:inherit;font-size:14px}
+@media (max-width:620px){.fzhead{display:none}.fzf span{display:block}.fzrows li{grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+  .fzrows li select{grid-column:1/-1}.fzrows li .del{grid-column:1/-1;justify-self:end}}
 .strava .strhd{display:flex;gap:12px;align-items:center}.strlogo{flex:none;width:40px;height:40px;border-radius:10px;background:#FC4C02;color:#fff;display:grid;place-items:center;font:800 22px var(--display)}
 .strava{margin-bottom:16px}.strbtn{background:#FC4C02!important;border-color:#FC4C02!important;color:#fff!important;text-decoration:none}
 .rcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
@@ -3085,8 +3094,8 @@ const exOptions=()=>Object.entries(ST).filter(([k,d])=>!NOEX.has(k)&&d&&d.name&&
 const members=()=>BOARD.filter(b=>b.nick&&b.id!==UID).map(b=>({id:b.id,nick:b.nick})).sort((a,b)=>a.nick.localeCompare(b.nick,'es'));
 const uidList=v=>Array.isArray(v)?v:[];
 let CBMSG=null,CBPV=false;
-let CB={run:{type:'rodaje',dist:6,unit:'km',zone:'Z2',pace:'',reps:6,rep:'800 m',rec:90,fast:1,slow:1,wu:true},who:'',date:'',title:'',mode:'run',rounds:3,mins:12,src:'gen',wu:true,note:'',rows:[{k:'run',amt:'400 m'},{k:'wallball',amt:'20 reps'},{k:'row',amt:'500 m'}]};
-try{const s=lsGet('coachdraft',null);if(s&&Array.isArray(s.rows))CB=Object.assign(CB,s,{run:Object.assign({},CB.run,s.run||{})})}catch(e){}
+let CB={cat:'hyrox',hx:{tipo:'intervalos',min:45,seed:1},fz:{wu:true,rows:[{k:'squat',sets:4,reps:'8',load:'70 %',rest:90},{k:'rdl',sets:3,reps:'10',load:'moderado',rest:75},{k:'dbpress',sets:3,reps:'10',load:'moderado',rest:60}]},run:{type:'rodaje',dist:6,unit:'km',zone:'Z2',pace:'',reps:6,rep:'800 m',rec:90,fast:1,slow:1,wu:true},who:'',date:'',title:'',mode:'auto',rounds:3,mins:12,src:'gen',wu:true,note:'',rows:[{k:'run',amt:'400 m'},{k:'wallball',amt:'20 reps'},{k:'row',amt:'500 m'}]};
+try{const s=lsGet('coachdraft',null);if(s&&Array.isArray(s.rows)){const d=JSON.parse(JSON.stringify(CB));CB=Object.assign(CB,s,{run:Object.assign({},d.run,s.run||{}),hx:Object.assign({},d.hx,s.hx||{}),fz:s.fz&&Array.isArray(s.fz.rows)?s.fz:d.fz});if(!s.cat){CB.cat=s.mode==='run'?'run':'hyrox';if(CB.mode==='run')CB.mode='auto'}}}catch(e){}
 
 /* atletas de cada coach (nube): solo se escuchan los suyos */
 let MYATH=null,MYCODE='',CODEERR=false,athUn=null;const ATHSUB={};
@@ -3131,8 +3140,30 @@ function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?`
   if(wu)km+=2;
   return {id:'c'+Date.now().toString(36),title,desc,kind:'carrera',minutes:mins,blocks,run:R2,km:Math.round(km*10)/10};
 }
+const HXEX=['run','ski','sled','pull','bbj','row','farmers','lunges','wallball','bike','burpee','kbswing','boxjump','thruster','devil','goblet','dblunge'];
+const FZEX=['squat','frontsquat','deadlift','sumodl','rdl','slrdl','bench','pushpress','hipthrust','goblet','kbgob','kbdl','kbclean','kbpress','kbsnatch','kbrow','kblunge','kbswing','dblunge','stepup','bulgara','dbpress','dbrow','floorpress','thruster','devil','pullup','chinup','pushup','curl','triext','latraise','boxjump','plank','hollow','russian'];
+const HXTIPO={intervalos:'Intervalos Hyrox',compromised:'Compromised running',fuerza:'Fuerza-resistencia',motor:'Motor (ergs)',sim:'Mini simulación'};
+const FZPRE={pierna:[['squat',4,'6','75 %',120],['rdl',3,'8','moderado',90],['bulgara',3,'8 por pierna','moderado',60],['hipthrust',3,'10','pesado',60]],
+  torso:[['bench',4,'6','75 %',120],['pullup',4,'6-8','corporal',90],['dbpress',3,'10','moderado',60],['dbrow',3,'10','moderado',60]],
+  completo:[['deadlift',4,'5','75 %',120],['pushpress',4,'6','moderado',90],['kblunge',3,'10 por pierna','moderado',60],['pullup',3,'8','corporal',60]],
+  hyrox:[['squat',3,'10','60 %',75],['kbswing',3,'15','pesado',60],['dblunge',3,'12','moderado',60],['thruster',3,'10','moderado',60]]};
+const exList=keys=>keys.filter(k=>ST[k]).map(k=>[k,ST[k]]);
+function buildHyroxAuto(){const t=CB.hx.tipo,min=Math.max(15,Math.min(90,+CB.hx.min||45)),seed=(+CB.hx.seed||1)*7919+dayNum();
+  const sel=['run','ski','row','bike','sled','pull','bbj','farmers','lunges','wallball'].filter(k=>ST[k]&&avail(k));
+  const w=t==='compromised'?buildCompromised(min,sel,seed):t==='fuerza'?buildFzaRes(min,sel,seed):t==='motor'?buildMotor(min,sel,seed):t==='sim'?buildMiniSim(min,sel):buildIntervals(min,sel,seed);
+  const o=JSON.parse(JSON.stringify(w));o.title=(CB.title||'').trim()||o.title||HXTIPO[t];return o}
+function buildFzWk(){const rows=(CB.fz.rows||[]).filter(r=>r.k&&ST[r.k]);if(!rows.length)return null;
+  const blocks=CB.fz.wu?[warm()]:[];
+  rows.forEach((r,ri)=>{const n=Math.max(1,Math.min(10,+r.sets||3)),rest=Math.max(0,Math.min(300,+r.rest||0)),amt=`${r.reps||'10'} reps${r.load?' · '+r.load:''}`;
+    for(let i=0;i<n;i++){blocks.push({kind:'timed',name:`${ST[r.k].name} · serie ${i+1} de ${n}`,short:ST[r.k].name,dur:45,steps:[{k:r.k,amt,dur:45}]});
+      const last=i===n-1&&ri===rows.length-1;if(rest&&!last)blocks.push({kind:'timed',name:'Descanso',short:'Descanso',dur:rest,steps:[{k:'easy',amt:`Descansa ${rest} s`,dur:rest}]})}});
+  if(CB.fz.wu)blocks.push(cool());
+  const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
+  return {id:'c'+Date.now().toString(36),title:(CB.title||'').trim()||`Fuerza · ${rows.map(r=>ST[r.k].name).slice(0,2).join(' + ')}`,desc:rows.map(r=>`${ST[r.k].name}: ${r.sets}×${r.reps}${r.load?' · '+r.load:''}${r.rest?' · descanso '+r.rest+' s':''}`).join('. ')+'.',kind:'fuerza',minutes:mins,blocks,fz:rows}}
 function buildCoachWk(){
-  if(CB.mode==='run')return buildRunWk();
+  if(CB.cat==='run')return buildRunWk();
+  if(CB.cat==='fuerza')return buildFzWk();
+  if(CB.mode==='auto')return buildHyroxAuto();
   const title=(CB.title||'').trim()||'Entreno de tu coach';
   if(CB.mode==='src'){const base=CB.src==='fza'?FZAWK:CB.src==='lib'?LIBWK:CB.src==='sim'?buildSim(SIMPART||'full'):GENWK;
     if(!base)return null;const w=JSON.parse(JSON.stringify(base));if(CB.title)w.title=title;return w}
@@ -3147,7 +3178,7 @@ function buildCoachWk(){
   const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
   return {id:'c'+Date.now().toString(36),title,kind:CB.mode==='emom'?'fuerza':'intervalos',minutes:mins,blocks};
 }
-function targetsOf(who){if(!who)return [];if(who.startsWith('g:')){const g=(TEAM.groups||{})[who.slice(2)];return g?uidList(g.members):[]}return [who.slice(2)]}
+function targetsOf(who){if(!who)return [];if(who==='all')return allAth();if(who==='me')return [UID];if(who.startsWith('g:')){const g=(TEAM.groups||{})[who.slice(2)];return g?uidList(g.members):[]}return [who.slice(2)]}
 async function assignTo(uids,wk,date,note,groupName){
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let ok=0;
   for(const u of uids){try{if(CLOUD()&&!OWNER&&!(MYATH||[]).some(x=>x.id===u)){try{await HXCLOUD.claimAthlete(u)}catch(e){}}
@@ -3160,6 +3191,22 @@ async function assignTo(uids,wk,date,note,groupName){
 async function saveTeam(){await DB.doc(`teams/${UID}`).set(JSON.parse(JSON.stringify(TEAM)))}
 
 let ATHQ='';
+function hxForm(){const ex=exList(HXEX);
+  return `<div class="seg2 cbmode" role="group" aria-label="Formato">${[['auto','Automático'],['rounds','Rondas'],['emom','EMOM'],['src','Uno ya hecho']].map(([v,t])=>`<button type="button" data-cbm="${v}" class="${CB.mode===v?'on':''}">${t}</button>`).join('')}</div>
+  ${CB.mode==='auto'?`<div class="cbgrid"><label>Tipo<select id="hxTipo">${Object.entries(HXTIPO).map(([k,t])=>`<option value="${k}"${CB.hx.tipo===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Minutos<input type="number" id="hxMin" min="15" max="90" step="5" value="${esc(CB.hx.min)}"></label></div>
+    <div class="actions" style="margin-top:0"><button class="btn" type="button" id="hxOtro">Dame otra opción</button><span class="status">Arma un entreno Hyrox con las estaciones oficiales. Revísalo en la vista previa.</span></div>`
+  :CB.mode==='src'?`<label class="cbsrc">Usar el que tienes en<select id="cbSrc">${[['gen','Generar'],['fza','Fuerza'],['lib','Biblioteca'],['sim','Simulacro']].map(([v,t])=>`<option value="${v}"${CB.src===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="status" style="margin:0">Arma primero el entreno en esa pestaña y aquí se copia tal cual.</p>`
+  :`<div class="cbrow0">${CB.mode==='rounds'?`<label>Rondas<input type="number" id="cbRounds" min="1" max="10" value="${CB.rounds}"></label>`:`<label>Minutos<input type="number" id="cbMins" min="4" max="40" value="${CB.mins}"></label>`}<label class="chk"><input type="checkbox" id="cbWu"${CB.wu?' checked':''}> Calentamiento y enfriamiento</label></div>
+    <ol class="cbrows">${CB.rows.map((r,i)=>`<li><select data-cbk="${i}">${ex.concat(ST[r.k]&&!HXEX.includes(r.k)?[[r.k,ST[r.k]]]:[]).map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select><input type="text" data-cba="${i}" value="${esc(r.amt||'')}" placeholder="${esc((ST[r.k]||{}).amt||'reps, m o seg')}" autocomplete="off"><button class="del" type="button" data-cbrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
+    <button class="btn" type="button" id="cbAddRow">+ Agregar ejercicio</button>`}`}
+function fzForm(){const ex=exList(FZEX),F=CB.fz;
+  return `<div class="fzpre"><span class="flabel">Plantilla rápida</span>${Object.keys(FZPRE).map(k=>`<button type="button" class="btn fzchip" data-fzp="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
+  <div class="fzhead"><span>Ejercicio</span><span>Series</span><span>Reps</span><span>Carga</span><span>Descanso (s)</span><span></span></div>
+  <ol class="fzrows">${F.rows.map((r,i)=>`<li><select data-fzk="${i}" aria-label="Ejercicio">${ex.map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
+    <label class="fzf"><span>Series</span><input type="number" data-fzs="${i}" min="1" max="10" value="${esc(r.sets)}"></label><label class="fzf"><span>Reps</span><input type="text" data-fzr="${i}" value="${esc(r.reps)}" autocomplete="off"></label>
+    <label class="fzf"><span>Carga</span><input type="text" data-fzl="${i}" value="${esc(r.load||'')}" placeholder="70 %, 20 kg" autocomplete="off"></label><label class="fzf"><span>Descanso (s)</span><input type="number" data-fzd="${i}" min="0" max="300" step="15" value="${esc(r.rest)}"></label>
+    <button class="del" type="button" data-fzrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
+  <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="fzAdd">+ Agregar ejercicio</button><label class="chk"><input type="checkbox" id="fzWu"${F.wu?' checked':''}> Calentamiento y enfriamiento</label></div>`}
 function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
   const zs=['Z1','Z2','Z3','Z4','Z5'].map(z=>`<option value="${z}"${R.zone===z?' selected':''}>${z} · ${ZDESC[z]}</option>`).join('');
   return `<div class="cbgrid">
@@ -3196,21 +3243,18 @@ function renderTeam(){
       <div class="actions" style="margin-top:0"><button class="btn" type="submit">Crear grupo</button><span class="status" id="gSt" role="status"></span></div></form>`:''}
   </section>
   <section class="card" style="margin-bottom:16px"><h3>Asignar entrenamiento</h3>
-    ${ath.length?`<form id="cbForm" class="cbform">
+    <form id="cbForm" class="cbform">
+      <div class="seg2 cbcat" role="group" aria-label="Tipo de entreno">${[['hyrox','Hyrox'],['fuerza','Fuerza'],['run','Carrera']].map(([v,t])=>`<button type="button" data-cbc="${v}" class="${CB.cat===v?'on':''}" aria-pressed="${CB.cat===v}">${t}</button>`).join('')}</div>
       <div class="cbgrid">
-        <label>Para<select id="cbWho"><option value="">Elige atleta o grupo…</option>${Object.entries(groups).length?`<optgroup label="Grupos">${Object.entries(groups).map(([g,v])=>`<option value="g:${esc(g)}"${CB.who==='g:'+g?' selected':''}>👥 ${esc(v.name)}</option>`).join('')}</optgroup>`:''}<optgroup label="Atletas">${ath.map(u=>`<option value="u:${esc(u)}"${CB.who==='u:'+u?' selected':''}>${esc(nickOf(u))}</option>`).join('')}</optgroup></select></label>
+        <label>Para<select id="cbWho"><option value="">Elige atleta o grupo…</option>${ath.length?`<option value="all"${CB.who==='all'?' selected':''}>Todos mis atletas (${ath.length})</option>`:''}${Object.entries(groups).length?`<optgroup label="Grupos">${Object.entries(groups).map(([g,v])=>`<option value="g:${esc(g)}"${CB.who==='g:'+g?' selected':''}>👥 ${esc(v.name)}</option>`).join('')}</optgroup>`:''}${ath.length?`<optgroup label="Atletas">${ath.map(u=>`<option value="u:${esc(u)}"${CB.who==='u:'+u?' selected':''}>${esc(nickOf(u))}</option>`).join('')}</optgroup>`:''}<option value="me"${CB.who==='me'?' selected':''}>Yo (para probarlo)</option></select></label>
         <label>Fecha<input type="date" id="cbDate" value="${esc(CB.date||todayKey())}"></label>
-        <label class="wide">Nombre del entreno<input type="text" id="cbTitle" value="${esc(CB.title)}" placeholder="Ej. Motor + piernas" autocomplete="off"></label>
+        <label class="wide">Nombre del entreno<input type="text" id="cbTitle" value="${esc(CB.title)}" placeholder="${CB.cat==='run'?'Ej. Intervalos 6 × 800 m':CB.cat==='fuerza'?'Ej. Fuerza pierna':'Ej. Motor + piernas'}" autocomplete="off"></label>
       </div>
-      <div class="seg2 cbmode" role="group" aria-label="Formato"><button type="button" data-cbm="run" class="${CB.mode==='run'?'on':''}">Carrera</button><button type="button" data-cbm="rounds" class="${CB.mode==='rounds'?'on':''}">Rondas</button><button type="button" data-cbm="emom" class="${CB.mode==='emom'?'on':''}">EMOM</button><button type="button" data-cbm="src" class="${CB.mode==='src'?'on':''}">Uno ya hecho</button></div>
-      ${CB.mode==='run'?runForm():CB.mode==='src'?`<label class="cbsrc">Usar el que tienes en<select id="cbSrc">${[['gen','Generar'],['fza','Fuerza'],['lib','Biblioteca'],['sim','Simulacro']].map(([v,t])=>`<option value="${v}"${CB.src===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="status" style="margin:0">Arma primero el entreno en esa pestaña y aquí se copia tal cual.</p>`
-      :`<div class="cbrow0">${CB.mode==='rounds'?`<label>Rondas<input type="number" id="cbRounds" min="1" max="10" value="${CB.rounds}"></label>`:`<label>Minutos<input type="number" id="cbMins" min="4" max="40" value="${CB.mins}"></label>`}<label class="chk"><input type="checkbox" id="cbWu"${CB.wu?' checked':''}> Calentamiento y enfriamiento</label></div>
-      <ol class="cbrows">${CB.rows.map((r,i)=>`<li><select data-cbk="${i}">${exo.map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select><input type="text" data-cba="${i}" value="${esc(r.amt||'')}" placeholder="${esc((ST[r.k]||{}).amt||'reps, m o seg')}" autocomplete="off"><button class="del" type="button" data-cbrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
-      <button class="btn" type="button" id="cbAddRow">+ Agregar ejercicio</button>`}
-      <label class="wide" style="display:block;margin-top:12px">Nota para el atleta (opcional)<textarea id="cbNote" rows="2" placeholder="${CB.mode==='run'?'Ej. Si el pulso se sube de zona, baja el ritmo o camina.':'Ej. Cuida el ritmo en la carrera, sled pesado.'}">${esc(CB.note)}</textarea></label>
+      ${CB.cat==='run'?runForm():CB.cat==='fuerza'?fzForm():hxForm(exo)}
+      <label class="wide" style="display:block;margin-top:12px">Nota para el atleta (opcional)<textarea id="cbNote" rows="2" placeholder="${CB.cat==='run'?'Ej. Si el pulso se sube de zona, baja el ritmo o camina.':'Ej. Cuida el ritmo en la carrera, sled pesado.'}">${esc(CB.note)}</textarea></label>
       <div class="cbprev">${wk?`<details${CBPV?' open':''} id="cbPv"><summary class="flabel">Ver vista previa · ${wk.minutes||Math.round(wk.blocks.reduce((a,b)=>a+b.dur,0)/60)} min</summary>${renderWorkout(wk)}</details>`:'<p class="status">Agrega al menos un ejercicio.</p>'}</div>
       <div class="actions"><button class="btn main" type="submit">Asignar</button><span class="status${CBMSG?' '+CBMSG[0]:''}" id="cbSt" role="status">${CBMSG?esc(CBMSG[1]):''}</span></div>
-    </form>`:'<p class="status" style="margin:0">Primero agrega atletas.</p>'}
+    </form>
   </section>`;
   if(recent.length)html+=`<section class="card" style="margin-bottom:16px"><h3>Lo que has asignado</h3><ul class="tlist">${recent.slice(0,25).map(x=>`<li><b>${esc(nickOf(x.u))}</b><span>${esc(fmtD(new Date(x.date+'T12:00:00').getTime()))} · ${esc(x.wk&&x.wk.title||'')}${x.group?' · '+esc(x.group):''}</span><span class="${x.done?'okt':'warnt'}">${x.done?'Hecho'+(x.done.total?' · '+fmtT(x.done.total):''):'Pendiente'}</span><button class="del" type="button" data-rmas="${esc(x.u)}|${esc(x.id)}">Borrar</button></li>`).join('')}</ul></section>`;
   if(COACH&&CLOUD()&&OWNER)html+=`<section class="card" style="margin-bottom:16px"><h3>Coaches</h3><p class="lede" style="font-size:13px;margin:0">Para hacer coach a alguien abre <b>Socios y pagos</b> y toca "Hacer coach". Con "Equipo" le pones el club (ej. All in Your Mind). Cada coach comparte su link y su gente queda con él.</p></section>`;
@@ -3224,12 +3268,16 @@ function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return
   if(g('cbWho'))CB.who=g('cbWho').value;if(g('cbDate'))CB.date=g('cbDate').value;if(g('cbTitle'))CB.title=g('cbTitle').value;if(g('cbNote'))CB.note=g('cbNote').value;
   const R=CB.run;if(g('rType'))R.type=g('rType').value;if(g('rZone'))R.zone=g('rZone').value;if(g('rReps'))R.reps=+g('rReps').value||6;if(g('rRep'))R.rep=g('rRep').value;if(g('rRec'))R.rec=+g('rRec').value;
   if(g('rFast'))R.fast=+g('rFast').value||1;if(g('rSlow'))R.slow=+g('rSlow').value||1;if(g('rDist'))R.dist=+g('rDist').value||5;if(g('rUnit'))R.unit=g('rUnit').value;if(g('rPace'))R.pace=g('rPace').value;if(g('rWu'))R.wu=g('rWu').checked;
+  if(g('hxTipo'))CB.hx.tipo=g('hxTipo').value;if(g('hxMin'))CB.hx.min=+g('hxMin').value||45;if(g('fzWu'))CB.fz.wu=g('fzWu').checked;
+  document.querySelectorAll('[data-fzk]').forEach(x=>{const r=CB.fz.rows[+x.dataset.fzk];r.k=x.value});
+  document.querySelectorAll('[data-fzs]').forEach(x=>{CB.fz.rows[+x.dataset.fzs].sets=+x.value||3});document.querySelectorAll('[data-fzr]').forEach(x=>{CB.fz.rows[+x.dataset.fzr].reps=x.value});
+  document.querySelectorAll('[data-fzl]').forEach(x=>{CB.fz.rows[+x.dataset.fzl].load=x.value});document.querySelectorAll('[data-fzd]').forEach(x=>{CB.fz.rows[+x.dataset.fzd].rest=+x.value||0});
   if(g('cbRounds'))CB.rounds=+g('cbRounds').value||3;if(g('cbMins'))CB.mins=+g('cbMins').value||12;if(g('cbWu'))CB.wu=g('cbWu').checked;if(g('cbSrc'))CB.src=g('cbSrc').value;
   document.querySelectorAll('[data-cbk]').forEach(s=>{CB.rows[+s.dataset.cbk].k=s.value});document.querySelectorAll('[data-cba]').forEach(s=>{CB.rows[+s.dataset.cba].amt=s.value});
   lsSet('coachdraft',CB)}
 let cbT=null;
 $('#coachTeam').addEventListener('toggle',e=>{if(e.target.id==='cbPv')CBPV=e.target.open},true);
-$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
+$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep,[data-fzr],[data-fzl]'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
 $('#coachTeam').addEventListener('change',e=>{if(!e.target.closest('#cbForm'))return;readCB();if(e.target.matches('select,input[type=checkbox],input[type=number]'))renderTeam()});
 $('#coachTeam').addEventListener('click',async e=>{
   const t=e.target;
@@ -3241,6 +3289,11 @@ $('#coachTeam').addEventListener('click',async e=>{
   const ra=t.closest('[data-rmath]');if(ra){const u=ra.dataset.rmath;if(!ra.classList.contains('confirm')){ra.classList.add('confirm');ra.textContent='¿Quitar? Sí';return}if(CLOUD()&&(MYATH||[]).some(a=>a.id===u)){try{await HXCLOUD.releaseAthlete(u)}catch(err){}}TEAM.athletes=uidList(TEAM.athletes).filter(x=>x!==u);Object.values(TEAM.groups||{}).forEach(g=>g.members=uidList(g.members).filter(x=>x!==u));await saveTeam().catch(()=>{});renderTeam();return}
   const rg=t.closest('[data-rmgrp]');if(rg){delete TEAM.groups[rg.dataset.rmgrp];if(CB.who==='g:'+rg.dataset.rmgrp)CB.who='';await saveTeam().catch(()=>{});renderTeam();return}
   const m=t.closest('[data-cbm]');if(m){readCB();CB.mode=m.dataset.cbm;lsSet('coachdraft',CB);renderTeam();return}
+  const cc=t.closest('[data-cbc]');if(cc){readCB();if(CB.cat!==cc.dataset.cbc)CB.title='';CB.cat=cc.dataset.cbc;CBMSG=null;lsSet('coachdraft',CB);renderTeam();return}
+  if(t.closest('#hxOtro')){readCB();CB.hx.seed=(+CB.hx.seed||1)+1;CBPV=true;lsSet('coachdraft',CB);renderTeam();return}
+  const fp=t.closest('[data-fzp]');if(fp){readCB();CB.fz.rows=FZPRE[fp.dataset.fzp].map(([k,sets,reps,load,rest])=>({k,sets,reps,load,rest}));if(!CB.title)CB.title='Fuerza '+fp.dataset.fzp;CBPV=true;lsSet('coachdraft',CB);renderTeam();return}
+  if(t.closest('#fzAdd')){readCB();CB.fz.rows.push({k:'goblet',sets:3,reps:'10',load:'',rest:60});lsSet('coachdraft',CB);renderTeam();return}
+  const fr=t.closest('[data-fzrm]');if(fr){readCB();CB.fz.rows.splice(+fr.dataset.fzrm,1);lsSet('coachdraft',CB);renderTeam();return}
   if(t.closest('#cbAddRow')){readCB();CB.rows.push({k:'burpee',amt:''});lsSet('coachdraft',CB);renderTeam();return}
   const rr2=t.closest('[data-cbrm]');if(rr2){readCB();CB.rows.splice(+rr2.dataset.cbrm,1);lsSet('coachdraft',CB);renderTeam();return}
   const rs=t.closest('[data-rmas]');if(rs){const [u,id]=rs.dataset.rmas.split('|');try{const ref=DB.doc(`assign/${u}`),s=await ref.get();if(s.exists){const b=JSON.parse(JSON.stringify(s.data()));if(b.items)delete b.items[id];await ref.set(b)}}catch(err){}return}
@@ -3256,12 +3309,12 @@ document.addEventListener('submit',async e=>{
     TEAM.groups=TEAM.groups||{};TEAM.groups['g'+Date.now().toString(36)]={name,members:mem};try{await saveTeam();renderTeam()}catch(err){st.className='status err';st.textContent='No se pudo guardar.'}}
   if(e.target.id==='cbForm'){e.preventDefault();readCB();const st=$('#cbSt'),uids=targetsOf(CB.who),wk=buildCoachWk();
     if(!uids.length){st.className='status err';st.textContent='Elige a quién se lo mandas.';return}
-    if(!wk){st.className='status err';st.textContent=CB.mode==='src'?'Primero arma el entreno en esa pestaña.':'Agrega al menos un ejercicio.';return}
+    if(!wk){st.className='status err';st.textContent=CB.cat==='hyrox'&&CB.mode==='src'?'Primero arma el entreno en esa pestaña.':'Agrega al menos un ejercicio.';return}
     if(!CB.date){st.className='status err';st.textContent='Elige la fecha.';return}
     st.className='status';st.textContent='Asignando…';
     const gname=CB.who.startsWith('g:')?((TEAM.groups||{})[CB.who.slice(2)]||{}).name:null;
     const ok=await assignTo(uids,wk,CB.date,CB.note.trim(),gname);
-    if(ok){CBMSG=['ok',`Listo: asignado a ${ok===1?nickOf(uids[0]):ok+' atletas'} para el ${fmtD(new Date(CB.date+'T12:00:00').getTime())}.`];CB.note='';lsSet('coachdraft',CB);renderTeam()}
+    if(ok){CBMSG=['ok',`Listo: asignado a ${CB.who==='me'?'ti (búscalo en Mi coach)':ok===1?nickOf(uids[0]):ok+' atletas'} para el ${fmtD(new Date(CB.date+'T12:00:00').getTime())}.`];CB.note='';lsSet('coachdraft',CB);renderTeam()}
     else{st.className='status err';st.textContent='No se pudo asignar. Revisa que tengan acceso a la app.'}}
 });
 

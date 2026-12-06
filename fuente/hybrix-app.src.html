@@ -1414,7 +1414,14 @@ function musOverlay(def,j,FR,fx,fy){
 function info(s){if(s.k==='_tr'){const n=ST[s.to]||{};return {key:s.to,pic:n.pic||'rest',name:'Cambio de estación',amt:`Sigue: ${n.name||''}`,load:n.load?n.load(DIV):'',note:'Ve a la siguiente estación y prepara el material.'}}const d=ST[s.k]||{pic:'rest',name:s.k,amt:''};return {key:s.k,pic:d.pic,name:d.name,amt:s.amt||d.amt,load:d.load?d.load(DIV):'',note:d.note||''}}
 
 /* ---------- constructores ---------- */
-const warm=()=>({kind:'timed',name:'Calentamiento',dur:360,steps:[{k:'wbike',dur:120},{k:'wmob',dur:90},{k:'wsquat',dur:90},{k:'wwb',dur:60}]});
+/* calentamiento distinto cada día */
+const dayNum=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+const WARMS=[[['wbike',120],['wmob',90],['wsquat',90],['wwb',60]],
+  [['run',120,'2 min trote suave'],['wmob',90],['lunges',90,'2 × 10 zancadas sin peso'],['burpee',60,'2 × 5 lentos']],
+  [['row',120,'2 min remo suave'],['wmob',90],['goblet',90,'2 × 10 ligero'],['kbswing',60,'2 × 10 ligero']],
+  [['ski',120,'2 min SkiErg suave'],['wmob',90],['wsquat',90],['bbj',60,'2 × 4 saltos suaves']],
+  [['bike',120,'2 min bici suave'],['wmob',90],['stepup',90,'2 × 8 por pierna'],['wwb',60]]];
+const warm=sd=>{const v=WARMS[Math.abs((sd==null?dayNum():sd))%WARMS.length].map(([k,d,a])=>ST[k]&&(/^w/.test(k)||avail(k))?{k,dur:d,...(a?{amt:a}:{})}:{k:'wbike',dur:d});return {kind:'timed',name:'Calentamiento',dur:360,steps:v}};
 const cool=()=>({kind:'timed',name:'Enfriamiento',dur:240,steps:[{k:'cbike',dur:120},{k:'cstretch',dur:120}]});
 function rng(seed){seed=Math.abs(Math.floor(seed))%2147483646+1;return()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646}}
 function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
@@ -1628,14 +1635,16 @@ const roundOf=(steps,name)=>{const work=steps.reduce((a,x)=>a+estSec(x.k,x.amt),
 function fillRounds(budget,make){const out=[];let used=0;for(let i=0;i<14;i++){const b=make(i);if(i>0&&used+b.dur>budget+60)break;out.push(b);used+=b.dur;if(used>=budget-90)break}return out}
 function buildCompromised(min,sel,seed){
   const p=genPools(sel),r=rng(seed*131+min),st=shuffle(p.st.slice(),r),budget=Math.max(600,(min-10)*60);
-  const runAmt=['400 m','600 m','400 m','800 m'],amt=k=>({sled:'25 m',pull:'25 m',bbj:'20 m',farmers:'50 m',lunges:'25 m',wallball:'20 reps'})[k];
+  const runAmt=[['400 m','600 m','400 m','800 m'],['1 km','500 m'],['800 m','400 m'],['600 m','600 m','1 km'],['500 m','1 km','500 m']][Math.abs(seed)%5],amt=k=>({sled:'25 m',pull:'25 m',bbj:'20 m',farmers:'50 m',lunges:'25 m',wallball:'20 reps'})[k];
   const rounds=fillRounds(budget,i=>{const k=st[i%st.length];return roundOf([{k:'run',amt:runAmt[i%runAmt.length]},{k,amt:amt(k)}],`Ronda ${i+1}`)});
   rounds.forEach((b,i)=>b.name=`Ronda ${i+1}`);
   return {id:'w'+Date.now().toString(36),title:`Compromised running ${min} min`,kind:'intervalos',minutes:min,blocks:[warm(),...rounds,cool()]};
 }
 function buildFzaRes(min,sel,seed){
   const p=genPools(sel),r=rng(seed*173+min),st=shuffle(p.more.slice(),r),budget=Math.max(600,(min-10)*60),per=Math.min(4,st.length);
-  const MID={sled:'25 m',pull:'25 m',bbj:'20 m',farmers:'50 m',lunges:'25 m',wallball:'15 reps',kbswing:'15 reps',burpee:'10 reps'};
+  const MID=[{sled:'25 m',pull:'25 m',bbj:'20 m',farmers:'50 m',lunges:'25 m',wallball:'15 reps',kbswing:'15 reps',burpee:'10 reps'},
+    {sled:'15 m',pull:'15 m',bbj:'15 m',farmers:'40 m',lunges:'20 m',wallball:'20 reps',kbswing:'20 reps',burpee:'12 reps'},
+    {sled:'30 m',pull:'30 m',bbj:'25 m',farmers:'60 m',lunges:'30 m',wallball:'12 reps',kbswing:'12 reps',burpee:'8 reps'}][Math.abs(seed)%3];
   const rounds=fillRounds(budget,i=>{const steps=[];for(let j=0;j<per;j++){const k=st[(i*2+j)%st.length];steps.push(MID[k]?{k,amt:MID[k]}:{k})}return roundOf(steps,`Ronda ${i+1}`)});
   return {id:'w'+Date.now().toString(36),title:`Fuerza-resistencia ${min} min`,kind:'intervalos',minutes:min,blocks:[warm(),...rounds,cool()]};
 }
@@ -1655,9 +1664,12 @@ function buildMiniSim(min,sel){
   for(const k of order){if(!ok(k))continue;const a=[{k:runK,amt:runAmt},{k,amt:half[k]}],t=a.reduce((s,x)=>s+estSec(x.k,x.amt),0)+TR*2;if(steps.length&&used+t>budget)break;steps.push(...a);used+=t}
   return {id:'s'+Date.now().toString(36),title:`Simulación Hyrox (media distancia)`,kind:'simulacro',part:'mini',blocks:[{kind:'race',name:'Simulación',steps}]};
 }
+/* cada día sale un entreno distinto: la semilla cambia con la fecha (y con "Otro entreno") */
 function buildGen(){
-  const t=gen.type||'auto',real=t==='auto'?genAutoType(gen.sel,gen.seed):t;GENTYPE=real;
-  const w=real==='compromised'?buildCompromised(gen.min,gen.sel,gen.seed):real==='fuerza'?buildFzaRes(gen.min,gen.sel,gen.seed):real==='motor'?buildMotor(gen.min,gen.sel,gen.seed):real==='sim'?buildMiniSim(gen.min,gen.sel):SPORTS[real]?buildSport(real,gen.min,gen.seed):buildIntervals(gen.min,gen.sel,gen.seed);
+  const t=gen.type||'auto',real=t==='auto'?genAutoType(gen.sel,gen.seed):t;GENTYPE=real;const S=gen.seed+dayNum()*37;
+  // además de tus estaciones elegidas, cada día entran 3 ejercicios distintos del equipo que tienes
+  const extra=shuffle(STRPOOL.filter(k=>ST[k]&&avail(k)&&!gen.sel.includes(k)),rng(S*53+11)).slice(0,3),sel=gen.sel.concat(extra);
+  const w=real==='compromised'?buildCompromised(gen.min,sel,S):real==='fuerza'?buildFzaRes(gen.min,sel,S):real==='motor'?buildMotor(gen.min,gen.sel,S):real==='sim'?buildMiniSim(gen.min,gen.sel):SPORTS[real]?buildSport(real,gen.min,S):buildIntervals(gen.min,sel,S);
   return w;
 }
 let GENTYPE='hyrox';

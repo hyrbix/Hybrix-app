@@ -3345,9 +3345,12 @@ try{const s=lsGet('coachdraft',null);if(s&&Array.isArray(s.rows))CB=Object.assig
 /* atletas de cada coach (nube): solo se escuchan los suyos */
 let MYATH=null,MYCODE='',CODEERR=false,athUn=null;const ATHSUB={};
 const CLOUD=()=>!!window.HXCLOUD;
-const allAth=()=>{const t=uidList(TEAM.athletes),m=(MYATH||[]).map(a=>a.id);return CLOUD()&&!OWNER?m:[...new Set(t.concat(m))]};
+const allAth=()=>{const t=uidList(TEAM.athletes),m=(MYATH||[]).map(a=>a.id);return [...new Set(t.concat(m))]};
 function watchMyAthletes(){if(athUn||!CLOUD()||!HXCLOUD.isCoach())return;
-  athUn=HXCLOUD.watchAthletes(list=>{if(!list)return;MYATH=list;list.forEach(a=>{if(a.name)NAMES[a.id]=a.name});syncAthSubs();renderTeam();renderCoach()});
+  let claimed=false;
+  athUn=HXCLOUD.watchAthletes(list=>{if(!list)return;MYATH=list;list.forEach(a=>{if(a.name)NAMES[a.id]=a.name});
+    if(!claimed){claimed=true;const mine=new Set(list.map(a=>a.id));uidList(TEAM.athletes).filter(u=>!mine.has(u)).forEach(u=>HXCLOUD.claimAthlete(u).catch(()=>{}))}
+    syncAthSubs();renderTeam();renderCoach()});
   HXCLOUD.myCode().then(c=>{MYCODE=c;renderTeam()},()=>{CODEERR=true;renderTeam()})}
 function syncAthSubs(){if(!CLOUD()||OWNER||!DB)return;const want=new Set(allAth());
   Object.keys(ATHSUB).forEach(u=>{if(!want.has(u)){ATHSUB[u].forEach(f=>f());delete ATHSUB[u];delete ALLASSIGN[u];ACT=ACT.filter(a=>a.id!==u)}});
@@ -3401,7 +3404,8 @@ function buildCoachWk(){
 function targetsOf(who){if(!who)return [];if(who.startsWith('g:')){const g=(TEAM.groups||{})[who.slice(2)];return g?uidList(g.members):[]}return [who.slice(2)]}
 async function assignTo(uids,wk,date,note,groupName){
   const id='a'+Date.now().toString(36)+Math.random().toString(36).slice(2,5);let ok=0;
-  for(const u of uids){try{const ref=DB.doc(`assign/${u}`),s=await ref.get(),body=s.exists?JSON.parse(JSON.stringify(s.data())):{};body.items=body.items||{};
+  for(const u of uids){try{if(CLOUD()&&!OWNER&&!(MYATH||[]).some(x=>x.id===u)){try{await HXCLOUD.claimAthlete(u)}catch(e){}}
+    const ref=DB.doc(`assign/${u}`),s=await ref.get(),body=s.exists?JSON.parse(JSON.stringify(s.data())):{};body.items=body.items||{};
     body.items[id]={id,date,wk,note:note||'',by:UID,byNick:(PROFILE&&PROFILE.nick)||nickOf(UID)||'Coach',group:groupName||null,at:Date.now()};
     const keys=Object.keys(body.items).sort((a,b)=>(body.items[b].at||0)-(body.items[a].at||0));keys.slice(60).forEach(k=>delete body.items[k]);
     await ref.set(body);ok++}catch(e){}}
@@ -3423,7 +3427,7 @@ function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',f
 function renderTeam(){
   const el=$('#coachTeam');if(!el)return;
   if(!isCoachUser()||!DB||!UID){el.innerHTML='';return}
-  const mem=members(),ath=allAth(),groups=TEAM.groups||{},exo=exOptions(),canPick=!CLOUD()||OWNER;
+  const mem=members(),ath=allAth(),groups=TEAM.groups||{},exo=exOptions(),canPick=true;
   const free=mem.filter(m=>!ath.includes(m.id));
   const stat=u=>{const it=Object.values(((ALLASSIGN[u]||{}).items)||{}).filter(x=>x.by===UID);return {n:it.length,done:it.filter(x=>x.done).length,pend:it.filter(x=>!x.done).length}};
   const wk=buildCoachWk();

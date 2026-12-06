@@ -33,7 +33,14 @@ button,select,input{font:inherit;color:inherit}
 .divsel{display:flex;align-items:center;gap:8px;font-size:12px;text-transform:uppercase;letter-spacing:.12em;color:var(--mute)}
 select,input[type=text]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px;color:var(--ink)}
 select:focus-visible,input:focus-visible,button:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
-.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;margin-bottom:22px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);overflow-x:auto;margin-bottom:22px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.tabs::-webkit-scrollbar{display:none}.tab{scroll-snap-align:start}
+/* se adapta a cada pantalla: celular, tablet y computadora */
+@media (max-width:760px){.tabs{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);margin-left:-16px;margin-right:-16px;padding:0 16px}
+  .tab{padding:12px 11px;font-size:12px}main{padding-bottom:84px}}
+@media (min-width:1024px){.tabs{flex-wrap:wrap;overflow:visible;-webkit-mask-image:none;mask-image:none}}
+@media (min-width:1600px){.wrap{max-width:1360px}}
+@media (hover:none){button,.btn,.tab,select,input{touch-action:manipulation}}
 .tab{background:none;border:none;border-bottom:3px solid transparent;padding:12px 14px;font-family:var(--display);font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mute);cursor:pointer;white-space:nowrap}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--teal)}
 /* generic */
@@ -1532,6 +1539,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-gs]');if(b
 function showView(v){
   if(v==='hoy')v='gen';
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===(VIEWALIAS[v]||v)));
+  {const at=document.querySelector('.tab[aria-selected="true"]'),bar=at&&at.parentElement;if(bar&&bar.scrollWidth>bar.clientWidth)bar.scrollTo({left:at.offsetLeft-bar.clientWidth/2+at.offsetWidth/2,behavior:'smooth'})}
   document.querySelectorAll('.view').forEach(s=>s.hidden=s.id!=='v-'+v);
   lsSet('view',v);
 }

@@ -365,12 +365,13 @@ img.photo{display:block;height:auto;aspect-ratio:4/3;object-fit:cover;border-rad
 .rcsub{grid-column:1/-1;font-size:12px;color:var(--teal);margin:-2px 0 6px}.rcb b{font-size:16px}
 @media (max-width:620px){.rbhead{display:none}.rbrows li{grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}.rbrows li .rbn{grid-column:1/-1;text-align:left}.rbrows .fzf span{display:block}.rbrows li .del{grid-column:1/-1;justify-self:end}}
 .fzhead,.fzrows li{display:grid;grid-template-columns:minmax(0,2.2fr) 64px minmax(0,1fr) minmax(0,1.1fr) 84px 34px;gap:6px;align-items:center}
+.fzex{display:flex;flex-direction:column;gap:4px;min-width:0}.fzex input,.fzex select{width:100%;min-width:0}.fzrows li .fzex{grid-column:auto}
 .fzf{display:flex;flex-direction:column;gap:3px;min-width:0}.fzf span{display:none;font-size:10px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .fzhead{font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:0 0 4px}
 .fzrows{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .fzrows select,.fzrows input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 8px;color:var(--ink);font:inherit;font-size:14px}
 @media (max-width:620px){.fzhead{display:none}.fzf span{display:block}.fzrows li{grid-template-columns:1fr 1fr;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
-  .fzrows li select{grid-column:1/-1}.fzrows li .del{grid-column:1/-1;justify-self:end}}
+  .fzrows li .fzex{grid-column:1/-1}.fzrows li .del{grid-column:1/-1;justify-self:end}}
 .strava .strhd{display:flex;gap:12px;align-items:center}.strlogo{flex:none;width:40px;height:40px;border-radius:10px;background:#FC4C02;color:#fff;display:grid;place-items:center;font:800 22px var(--display)}
 .strava{margin-bottom:16px}.strbtn{background:#FC4C02!important;border-color:#FC4C02!important;color:#fff!important;text-decoration:none}
 .rcard{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:10px}
@@ -1687,7 +1688,7 @@ function musOverlay(def,j,FR,fx,fy){
   return s;
 }
 
-function info(s){if(s.k==='_tr'){const n=ST[s.to]||{};return {key:s.to,pic:n.pic||'rest',name:'Cambio de estación',amt:`Sigue: ${n.name||''}`,load:n.load?n.load(DIV):'',note:'Ve a la siguiente estación y prepara el material.'}}const d=ST[s.k]||{pic:'rest',name:s.k,amt:''};return {key:s.k,pic:d.pic,name:d.name,amt:s.amt||d.amt,load:d.load?d.load(DIV):'',note:d.note||''}}
+function info(s){if(s.k==='_tr'){const n=ST[s.to]||{name:s.toName||''};return {key:s.to,pic:n.pic||'rest',name:'Cambio de estación',amt:`Sigue: ${n.name||''}`,load:n.load?n.load(DIV):'',note:'Ve a la siguiente estación y prepara el material.'}}const d=ST[s.k]||{pic:'rest',name:s.name||s.k,amt:''};return {key:s.k,pic:d.pic,name:s.name||d.name,amt:s.amt||d.amt,load:d.load?d.load(DIV):'',note:d.note||''}}
 
 /* ---------- constructores ---------- */
 /* calentamiento distinto cada día */
@@ -1702,7 +1703,7 @@ const cool=()=>({kind:'timed',name:'Enfriamiento',dur:240,steps:[{k:'cbike',dur:
 function rng(seed){seed=Math.abs(Math.floor(seed))%2147483646+1;return()=>{seed=(seed*16807)%2147483647;return (seed-1)/2147483646}}
 function shuffle(a,r){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 /* tiempo estimado de trabajo por estación (seg) para ajustar el tope de cada ronda */
-function estSec(k,amt){const a=String(amt||(ST[k]||{}).amt||''),n=parseFloat(a.replace(',','.'))||0;
+function estSec(k,amt){if(k==='_c'){const a=String(amt||''),n=parseFloat(a.replace(',','.'))||0;return /min/.test(a)?n*60:/seg|\bs\b/.test(a)?n:/km/.test(a)?n*330:/\bm\b/.test(a)?n*0.33:n?n*4:60}const a=String(amt||(ST[k]||{}).amt||''),n=parseFloat(a.replace(',','.'))||0;
   if(/km/.test(a)){const per={run:300,bike:110,row:240,ski:250}[k]||300;return n*per}
   if(/\bm\b/.test(a)){const per={run:.3,row:.24,ski:.25,bike:.11,sled:2.4,pull:2.8,farmers:.9,lunges:3.6,bbj:4.2}[k]||1;return n*per}
   if(/s$|seg/.test(a))return n;
@@ -3376,7 +3377,7 @@ const RUNT={rodaje:'Rodaje suave',fondo:'Fondo largo',tempo:'Tempo',intervalos:'
 const RBDEF=[{reps:2,rep:'1 km',zone:'Z4',pace:'',rec:120},{reps:3,rep:'2 km',zone:'Z4',pace:'',rec:120},{reps:1,rep:'15 min',zone:'Z3',pace:'',rec:0}];
 const repKm=rep=>{rep=String(rep||'').toLowerCase().replace(',','.');return /km/.test(rep)?parseFloat(rep)||0:/\d\s*m\b/.test(rep)?(parseFloat(rep)||0)/1000:0};
 const repMin=rep=>/min/.test(String(rep||''))?parseFloat(String(rep).replace(',','.'))||0:0;
-function runBlocks(R){return (Array.isArray(R.blocks)&&R.blocks.length?R.blocks:RBDEF).map(b=>({reps:Math.max(1,Math.min(30,+b.reps||1)),rep:String(b.rep||'1 km').trim(),zone:ZN.includes(b.zone)?b.zone:'Z3',pace:b.pace||'',rec:Math.max(0,Math.min(900,+b.rec||0))}))}
+function runBlocks(R){return (Array.isArray(R.blocks)&&R.blocks.length?R.blocks:RBDEF).map(b=>({reps:Math.max(1,Math.min(100,+b.reps||1)),rep:String(b.rep||'1 km').trim(),zone:ZN.includes(b.zone)?b.zone:'Z3',pace:b.pace||'',rec:Math.max(0,Math.min(1800,+b.rec||0))}))}
 const ZDESC={Z1:'muy suave',Z2:'suave, puedes platicar',Z3:'moderado',Z4:'fuerte, umbral',Z5:'muy fuerte'};
 const paceSec=t=>{const m=/^(\d{1,2})[:.](\d{2})/.exec(String(t||'').trim());return m?(+m[1])*60+(+m[2]):0};
 function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?` · ${fmtT(pc)}/km`:'',zTxt=` · ${z}`;
@@ -3393,16 +3394,16 @@ function buildRunWk(){const R=CB.run,z=R.zone||'Z2',pc=paceSec(R.pace),pTxt=pc?`
         if(b.rec&&!last)blocks.push({kind:'timed',name:'Recuperación',short:'Recupera',dur:b.rec,steps:[{k:'easy',amt:`${b.rec>=60?Math.round(b.rec/6)/10+' min':b.rec+' s'} trote o caminata`,dur:b.rec}]})}
       parts.push(`${b.reps>1?b.reps+' × ':''}${b.rep} ${b.zone}`)});
     title=title||parts.join(' + ');desc=BL.map(b=>`${b.reps>1?b.reps+' de ':''}${b.rep} en ${b.zone}${b.pace?' a '+b.pace+'/km':''}${b.rec?`, recupera ${b.rec} s`:''}`).join('; ')+'.'}
-  else if(R.type==='intervalos'||R.type==='cuestas'){const n=Math.max(1,Math.min(30,+R.reps||6)),rep=(R.rep||'800 m').trim(),rec=Math.max(0,Math.min(600,+R.rec||90));
+  else if(R.type==='intervalos'||R.type==='cuestas'){const n=Math.max(1,Math.min(100,+R.reps||6)),rep=(R.rep||'800 m').trim(),rec=Math.max(0,Math.min(1800,+R.rec||0));
     const km=/km/.test(rep)?parseFloat(rep.replace(',','.'))||0:/\bm\b/.test(rep)?(parseFloat(rep)||0)/1000:0,mins=/min/.test(rep)?parseFloat(rep)||0:0;
     const work=mins?mins*60:km?(pc?km*pc:estSec('run',rep)):estSec('run',rep),target=r30(work*1.1)||60;
     for(let i=0;i<n;i++){blocks.push({kind:'round',name:`${R.type==='cuestas'?'Cuesta':'Repetición'} ${i+1} de ${n}`,dur:target+30,target,steps:[{k:'run',amt:`${rep}${R.type==='cuestas'?' en subida':''}${zTxt}${pTxt}`}]});
       if(rec&&i<n-1)blocks.push({kind:'timed',name:'Recuperación',short:'Recupera',dur:rec,steps:[{k:'easy',amt:`${rec>=60?Math.round(rec/6)/10+' min':rec+' s'} trote o caminata`,dur:rec}]})}
     title=title||`${n} × ${rep} ${R.type==='cuestas'?'en cuesta':''}`.trim();desc=`${n} de ${rep} en ${z}${pTxt}, recuperando ${rec} s.`}
-  else if(R.type==='fartlek'){const n=Math.max(1,Math.min(30,+R.reps||8)),f=Math.max(.5,+R.fast||1)*60,sl=Math.max(.5,+R.slow||1)*60;
+  else if(R.type==='fartlek'){const n=Math.max(1,Math.min(100,+R.reps||8)),f=Math.max(.5,+R.fast||1)*60,sl=Math.max(.5,+R.slow||1)*60;
     blocks.push(ivBlock('Fartlek','Fartlek',[{k:'run',amt:`${f/60} min rápido · Z4`,dur:f},{k:'easy',amt:`${sl/60} min suave · Z2`,dur:sl}],n));
     title=title||`Fartlek ${n} × ${f/60}′/${sl/60}′`;desc=`${n} veces ${f/60} min rápido y ${sl/60} min suave, sin parar.`}
-  else{const v=Math.max(.5,+R.dist||5),inKm=R.unit!=='min';
+  else{const v=Math.max(.1,+R.dist||5),inKm=R.unit!=='min';
     if(inKm){const sec=pc?v*pc:estSec('run',v+' km')*(z==='Z1'?1.25:z==='Z2'?1.15:1);blocks.push({kind:'timed',name:`${RUNT[R.type]} ${v} km`,short:'Corre',dur:r30(sec),steps:[{k:'run',amt:`${v} km${zTxt}${pTxt}`,dur:r30(sec)}]})}
     else blocks.push({kind:'timed',name:`${RUNT[R.type]} ${v} min`,short:'Corre',dur:v*60,steps:[{k:'run',amt:`${v} min${zTxt}${pTxt}`,dur:v*60}]});
     title=title||`${RUNT[R.type]} ${v} ${inKm?'km':'min'} ${z}`;desc=`${v} ${inKm?'km':'min'} en ${z} (${ZDESC[z]||''})${pTxt}.`}
@@ -3425,18 +3426,22 @@ const FZPRE={pierna:[['squat',4,'6','75 %',120],['rdl',3,'8','moderado',90],['bu
   completo:[['deadlift',4,'5','75 %',120],['pushpress',4,'6','moderado',90],['kblunge',3,'10 por pierna','moderado',60],['pullup',3,'8','corporal',60]],
   hyrox:[['squat',3,'10','60 %',75],['kbswing',3,'15','pesado',60],['dblunge',3,'12','moderado',60],['thruster',3,'10','moderado',60]]};
 const exList=keys=>keys.filter(k=>ST[k]).map(k=>[k,ST[k]]);
-function buildHyroxAuto(){const t=CB.hx.tipo,min=Math.max(15,Math.min(90,+CB.hx.min||45)),seed=(+CB.hx.seed||1)*7919+dayNum();
+const ALLEX=()=>exOptions().filter(([k])=>!/^(s_|w|c)[a-z]/.test(k)||['wallball'].includes(k));
+function exSelect(attr,i,cur,first){const fst=exList(first),rest=ALLEX().filter(([k])=>!first.includes(k));
+  const o=([k,d])=>`<option value="${k}"${cur===k?' selected':''}>${esc(d.name)}</option>`;
+  return `<select ${attr}="${i}" aria-label="Ejercicio"><optgroup label="${first===FZEX?'Fuerza':'Hyrox'}">${fst.map(o).join('')}</optgroup><optgroup label="Más ejercicios">${rest.map(o).join('')}</optgroup><option value="_c"${cur==='_c'?' selected':''}>✏️ Otro (escribir)</option></select>`}
+function buildHyroxAuto(){const t=CB.hx.tipo,min=Math.max(10,Math.min(180,+CB.hx.min||45)),seed=(+CB.hx.seed||1)*7919+dayNum();
   const sel=['run','ski','row','bike','sled','pull','bbj','farmers','lunges','wallball'].filter(k=>ST[k]&&avail(k));
   const w=t==='compromised'?buildCompromised(min,sel,seed):t==='fuerza'?buildFzaRes(min,sel,seed):t==='motor'?buildMotor(min,sel,seed):t==='sim'?buildMiniSim(min,sel):buildIntervals(min,sel,seed);
   const o=JSON.parse(JSON.stringify(w));o.title=(CB.title||'').trim()||o.title||HXTIPO[t];return o}
-function buildFzWk(){const rows=(CB.fz.rows||[]).filter(r=>r.k&&ST[r.k]);if(!rows.length)return null;
+function buildFzWk(){const nm=r=>r.k==='_c'?(r.name||'').trim():ST[r.k].name;const rows=(CB.fz.rows||[]).filter(r=>r.k&&(ST[r.k]||(r.k==='_c'&&(r.name||'').trim())));if(!rows.length)return null;
   const blocks=CB.fz.wu?[warm()]:[];
-  rows.forEach((r,ri)=>{const n=Math.max(1,Math.min(10,+r.sets||3)),rest=Math.max(0,Math.min(300,+r.rest||0)),amt=`${r.reps||'10'} reps${r.load?' · '+r.load:''}`;
-    for(let i=0;i<n;i++){blocks.push({kind:'timed',name:`${ST[r.k].name} · serie ${i+1} de ${n}`,short:ST[r.k].name,dur:45,steps:[{k:r.k,amt,dur:45}]});
+  rows.forEach((r,ri)=>{const n=Math.max(1,Math.min(30,+r.sets||3)),rest=Math.max(0,Math.min(900,+r.rest||0)),amt=`${r.reps||'10'} reps${r.load?' · '+r.load:''}`;
+    for(let i=0;i<n;i++){blocks.push({kind:'timed',name:`${nm(r)} · serie ${i+1} de ${n}`,short:nm(r),dur:45,steps:[r.k==='_c'?{k:'_c',name:nm(r),amt,dur:45}:{k:r.k,amt,dur:45}]});
       const last=i===n-1&&ri===rows.length-1;if(rest&&!last)blocks.push({kind:'timed',name:'Descanso',short:'Descanso',dur:rest,steps:[{k:'easy',amt:`Descansa ${rest} s`,dur:rest}]})}});
   if(CB.fz.wu)blocks.push(cool());
   const mins=Math.round(blocks.reduce((a,b)=>a+b.dur,0)/60);
-  return {id:'c'+Date.now().toString(36),title:(CB.title||'').trim()||`Fuerza · ${rows.map(r=>ST[r.k].name).slice(0,2).join(' + ')}`,desc:rows.map(r=>`${ST[r.k].name}: ${r.sets}×${r.reps}${r.load?' · '+r.load:''}${r.rest?' · descanso '+r.rest+' s':''}`).join('. ')+'.',kind:'fuerza',minutes:mins,blocks,fz:rows}}
+  return {id:'c'+Date.now().toString(36),title:(CB.title||'').trim()||`Fuerza · ${rows.map(nm).slice(0,2).join(' + ')}`,desc:rows.map(r=>`${nm(r)}: ${r.sets}×${r.reps}${r.load?' · '+r.load:''}${r.rest?' · descanso '+r.rest+' s':''}`).join('. ')+'.',kind:'fuerza',minutes:mins,blocks,fz:rows}}
 function buildCoachWk(){
   if(CB.cat==='run')return buildRunWk();
   if(CB.cat==='fuerza')return buildFzWk();
@@ -3444,11 +3449,11 @@ function buildCoachWk(){
   const title=(CB.title||'').trim()||'Entreno de tu coach';
   if(CB.mode==='src'){const base=CB.src==='fza'?FZAWK:CB.src==='lib'?LIBWK:CB.src==='sim'?buildSim(SIMPART||'full'):GENWK;
     if(!base)return null;const w=JSON.parse(JSON.stringify(base));if(CB.title)w.title=title;return w}
-  const rows=CB.rows.filter(r=>r.k&&ST[r.k]);if(!rows.length)return null;
+  const rows=CB.rows.filter(r=>r.k&&(ST[r.k]||(r.k==='_c'&&(r.name||'').trim())));if(!rows.length)return null;
   const blocks=CB.wu?[warm()]:[];
-  if(CB.mode==='emom'){const m=Math.max(4,Math.min(40,+CB.mins||12)),steps=[];for(let i=0;i<m;i++){const r=rows[i%rows.length];steps.push({k:r.k,amt:r.amt||ST[r.k].amt,dur:60})}
+  if(CB.mode==='emom'){const m=Math.max(1,Math.min(120,+CB.mins||12)),steps=[];for(let i=0;i<m;i++){const r=rows[i%rows.length];steps.push(r.k==='_c'?{k:'_c',name:r.name.trim(),amt:r.amt||'',dur:60}:{k:r.k,amt:r.amt||ST[r.k].amt,dur:60})}
     blocks.push({kind:'timed',name:`EMOM ${m} min`,short:'EMOM',dur:m*60,steps})}
-  else{const n=Math.max(1,Math.min(10,+CB.rounds||3));const steps=rows.map(r=>({k:r.k,amt:r.amt||ST[r.k].amt}));
+  else{const n=Math.max(1,Math.min(50,+CB.rounds||3));const steps=rows.map(r=>r.k==='_c'?{k:'_c',name:r.name.trim(),amt:r.amt||''}:{k:r.k,amt:r.amt||ST[r.k].amt});
     const work=steps.reduce((a,x)=>a+estSec(x.k,x.amt),0)+TR*(steps.length-1),target=r30(work*1.15);
     for(let i=0;i<n;i++)blocks.push({kind:'round',name:`Ronda ${i+1}`,dur:target+60,target,steps:JSON.parse(JSON.stringify(steps))})}
   if(CB.wu)blocks.push(cool());
@@ -3470,18 +3475,18 @@ async function saveTeam(){await DB.doc(`teams/${UID}`).set(JSON.parse(JSON.strin
 let ATHQ='';
 function hxForm(){const ex=exList(HXEX);
   return `<div class="seg2 cbmode" role="group" aria-label="Formato">${[['auto','Automático'],['rounds','Rondas'],['emom','EMOM'],['src','Uno ya hecho']].map(([v,t])=>`<button type="button" data-cbm="${v}" class="${CB.mode===v?'on':''}">${t}</button>`).join('')}</div>
-  ${CB.mode==='auto'?`<div class="cbgrid"><label>Tipo<select id="hxTipo">${Object.entries(HXTIPO).map(([k,t])=>`<option value="${k}"${CB.hx.tipo===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Minutos<input type="number" id="hxMin" min="15" max="90" step="5" value="${esc(CB.hx.min)}"></label></div>
+  ${CB.mode==='auto'?`<div class="cbgrid"><label>Tipo<select id="hxTipo">${Object.entries(HXTIPO).map(([k,t])=>`<option value="${k}"${CB.hx.tipo===k?' selected':''}>${t}</option>`).join('')}</select></label><label>Minutos<input type="number" id="hxMin" min="10" max="180" step="5" value="${esc(CB.hx.min)}"></label></div>
     <div class="actions" style="margin-top:0"><button class="btn" type="button" id="hxOtro">Dame otra opción</button><span class="status">Arma un entreno Hyrox con las estaciones oficiales. Revísalo en la vista previa.</span></div>`
   :CB.mode==='src'?`<label class="cbsrc">Usar el que tienes en<select id="cbSrc">${[['gen','Generar'],['fza','Fuerza'],['lib','Biblioteca'],['sim','Simulacro']].map(([v,t])=>`<option value="${v}"${CB.src===v?' selected':''}>${t}</option>`).join('')}</select></label><p class="status" style="margin:0">Arma primero el entreno en esa pestaña y aquí se copia tal cual.</p>`
-  :`<div class="cbrow0">${CB.mode==='rounds'?`<label>Rondas<input type="number" id="cbRounds" min="1" max="10" value="${CB.rounds}"></label>`:`<label>Minutos<input type="number" id="cbMins" min="4" max="40" value="${CB.mins}"></label>`}<label class="chk"><input type="checkbox" id="cbWu"${CB.wu?' checked':''}> Calentamiento y enfriamiento</label></div>
-    <ol class="cbrows">${CB.rows.map((r,i)=>`<li><select data-cbk="${i}">${ex.concat(ST[r.k]&&!HXEX.includes(r.k)?[[r.k,ST[r.k]]]:[]).map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select><input type="text" data-cba="${i}" value="${esc(r.amt||'')}" placeholder="${esc((ST[r.k]||{}).amt||'reps, m o seg')}" autocomplete="off"><button class="del" type="button" data-cbrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
+  :`<div class="cbrow0">${CB.mode==='rounds'?`<label>Rondas<input type="number" id="cbRounds" min="1" max="50" value="${CB.rounds}"></label>`:`<label>Minutos<input type="number" id="cbMins" min="1" max="120" value="${CB.mins}"></label>`}<label class="chk"><input type="checkbox" id="cbWu"${CB.wu?' checked':''}> Calentamiento y enfriamiento</label></div>
+    <ol class="cbrows">${CB.rows.map((r,i)=>`<li><div class="fzex">${exSelect('data-cbk',i,r.k,HXEX)}${r.k==='_c'?`<input type="text" data-cbn="${i}" value="${esc(r.name||'')}" placeholder="Nombre del ejercicio" autocomplete="off">`:''}</div><input type="text" data-cba="${i}" value="${esc(r.amt||'')}" placeholder="${esc((ST[r.k]||{}).amt||'reps, m o seg')}" autocomplete="off"><button class="del" type="button" data-cbrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
     <button class="btn" type="button" id="cbAddRow">+ Agregar ejercicio</button>`}`}
 function fzForm(){const ex=exList(FZEX),F=CB.fz;
   return `<div class="fzpre"><span class="flabel">Plantilla rápida</span>${Object.keys(FZPRE).map(k=>`<button type="button" class="btn fzchip" data-fzp="${k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>
   <div class="fzhead"><span>Ejercicio</span><span>Series</span><span>Reps</span><span>Carga</span><span>Descanso (s)</span><span></span></div>
-  <ol class="fzrows">${F.rows.map((r,i)=>`<li><select data-fzk="${i}" aria-label="Ejercicio">${ex.map(([k,d])=>`<option value="${k}"${r.k===k?' selected':''}>${esc(d.name)}</option>`).join('')}</select>
-    <label class="fzf"><span>Series</span><input type="number" data-fzs="${i}" min="1" max="10" value="${esc(r.sets)}"></label><label class="fzf"><span>Reps</span><input type="text" data-fzr="${i}" value="${esc(r.reps)}" autocomplete="off"></label>
-    <label class="fzf"><span>Carga</span><input type="text" data-fzl="${i}" value="${esc(r.load||'')}" placeholder="70 %, 20 kg" autocomplete="off"></label><label class="fzf"><span>Descanso (s)</span><input type="number" data-fzd="${i}" min="0" max="300" step="15" value="${esc(r.rest)}"></label>
+  <ol class="fzrows">${F.rows.map((r,i)=>`<li><div class="fzex">${exSelect('data-fzk',i,r.k,FZEX)}${r.k==='_c'?`<input type="text" data-fzn="${i}" value="${esc(r.name||'')}" placeholder="Nombre del ejercicio" autocomplete="off">`:''}</div>
+    <label class="fzf"><span>Series</span><input type="number" data-fzs="${i}" min="1" max="30" value="${esc(r.sets)}"></label><label class="fzf"><span>Reps</span><input type="text" data-fzr="${i}" value="${esc(r.reps)}" autocomplete="off"></label>
+    <label class="fzf"><span>Carga</span><input type="text" data-fzl="${i}" value="${esc(r.load||'')}" placeholder="70 %, 20 kg" autocomplete="off"></label><label class="fzf"><span>Descanso (s)</span><input type="number" data-fzd="${i}" min="0" max="900" step="15" value="${esc(r.rest)}"></label>
     <button class="del" type="button" data-fzrm="${i}" aria-label="Quitar ejercicio">✕</button></li>`).join('')}</ol>
   <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="fzAdd">+ Agregar ejercicio</button><label class="chk"><input type="checkbox" id="fzWu"${F.wu?' checked':''}> Calentamiento y enfriamiento</label></div>`}
 function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
@@ -3491,20 +3496,20 @@ function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',f
     <p class="status" style="margin:0 0 8px">Arma la sesión en bloques, en orden. Ej.: 2 × 1 km en Z4, luego 3 × 2 km, luego 15 min en Z3.</p>
     <div class="rbhead"><span>#</span><span>Reps</span><span>Cada una</span><span>Zona</span><span>Ritmo</span><span>Recupera (s)</span><span></span></div>
     <ol class="rbrows">${R.blocks.map((b,i)=>`<li><b class="rbn">${i+1}</b>
-      <label class="fzf"><span>Reps</span><input type="number" data-rbn="${i}" min="1" max="30" value="${esc(b.reps)}"></label>
+      <label class="fzf"><span>Reps</span><input type="number" data-rbn="${i}" min="1" max="100" value="${esc(b.reps)}"></label>
       <label class="fzf"><span>Cada una</span><input type="text" data-rbd="${i}" value="${esc(b.rep)}" placeholder="1 km, 400 m o 15 min" autocomplete="off"></label>
       <label class="fzf"><span>Zona</span><select data-rbz="${i}">${zo(b.zone)}</select></label>
       <label class="fzf"><span>Ritmo</span><input type="text" data-rbp="${i}" value="${esc(b.pace||'')}" placeholder="4:30" inputmode="numeric" autocomplete="off"></label>
-      <label class="fzf"><span>Recupera (s)</span><input type="number" data-rbr="${i}" min="0" max="900" step="15" value="${esc(b.rec)}"></label>
+      <label class="fzf"><span>Recupera (s)</span><input type="number" data-rbr="${i}" min="0" max="1800" step="15" value="${esc(b.rec)}"></label>
       <button class="del" type="button" data-rbrm="${i}" aria-label="Quitar bloque">✕</button></li>`).join('')}</ol>
     <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="rbAdd">+ Agregar bloque</button><label class="chk"><input type="checkbox" id="cRWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
   const zs=['Z1','Z2','Z3','Z4','Z5'].map(z=>`<option value="${z}"${R.zone===z?' selected':''}>${z} · ${ZDESC[z]}</option>`).join('');
   return `<div class="cbgrid">
     <label>Tipo<select id="cRType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label>
     ${fk?'':`<label>Zona<select id="cRZone">${zs}</select></label>`}
-    ${iv?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Cada una<input type="text" id="cRRep" value="${esc(R.rep)}" placeholder="800 m, 1 km o 3 min" autocomplete="off"></label><label>Recuperación (seg)<input type="number" id="cRRec" min="0" max="600" step="15" value="${esc(R.rec)}"></label>`
-     :fk?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Rápido (min)<input type="number" id="cRFast" min="0.5" max="10" step="0.5" value="${esc(R.fast)}"></label><label>Suave (min)<input type="number" id="cRSlow" min="0.5" max="10" step="0.5" value="${esc(R.slow)}"></label>`
-     :`<label>${R.unit==='min'?'Minutos':'Kilómetros'}<input type="number" id="cRDist" min="0.5" max="${R.unit==='min'?300:60}" step="0.5" value="${esc(R.dist)}"></label><label>Medir por<select id="cRUnit"><option value="km"${R.unit!=='min'?' selected':''}>Distancia (km)</option><option value="min"${R.unit==='min'?' selected':''}>Tiempo (min)</option></select></label>`}
+    ${iv?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="100" value="${esc(R.reps)}"></label><label>Cada una<input type="text" id="cRRep" value="${esc(R.rep)}" placeholder="800 m, 1 km o 3 min" autocomplete="off"></label><label>Recuperación (seg)<input type="number" id="cRRec" min="0" max="1800" step="15" value="${esc(R.rec)}"></label>`
+     :fk?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="100" value="${esc(R.reps)}"></label><label>Rápido (min)<input type="number" id="cRFast" min="0.5" max="10" step="0.5" value="${esc(R.fast)}"></label><label>Suave (min)<input type="number" id="cRSlow" min="0.5" max="10" step="0.5" value="${esc(R.slow)}"></label>`
+     :`<label>${R.unit==='min'?'Minutos':'Kilómetros'}<input type="number" id="cRDist" min="0.1" max="${R.unit==='min'?600:200}" step="0.1" value="${esc(R.dist)}"></label><label>Medir por<select id="cRUnit"><option value="km"${R.unit!=='min'?' selected':''}>Distancia (km)</option><option value="min"${R.unit==='min'?' selected':''}>Tiempo (min)</option></select></label>`}
     ${fk?'':`<label>Ritmo objetivo (opcional)<input type="text" id="cRPace" value="${esc(R.pace)}" placeholder="5:30 por km" inputmode="numeric" autocomplete="off"></label>`}
   </div><div class="cbrow0"><label class="chk"><input type="checkbox" id="cRWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
 function renderTeam(){
@@ -3560,6 +3565,7 @@ function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return
   if(Array.isArray(R.blocks)){document.querySelectorAll('[data-rbn]').forEach(x=>{R.blocks[+x.dataset.rbn].reps=x.value});document.querySelectorAll('[data-rbd]').forEach(x=>{R.blocks[+x.dataset.rbd].rep=x.value});
     document.querySelectorAll('[data-rbz]').forEach(x=>{R.blocks[+x.dataset.rbz].zone=x.value});document.querySelectorAll('[data-rbp]').forEach(x=>{R.blocks[+x.dataset.rbp].pace=x.value});document.querySelectorAll('[data-rbr]').forEach(x=>{R.blocks[+x.dataset.rbr].rec=x.value})}if(g('cRZone'))R.zone=g('cRZone').value;if(g('cRReps'))R.reps=g('cRReps').value;if(g('cRRep'))R.rep=g('cRRep').value;if(g('cRRec'))R.rec=g('cRRec').value;
   if(g('cRFast'))R.fast=g('cRFast').value;if(g('cRSlow'))R.slow=g('cRSlow').value;if(g('cRDist'))R.dist=g('cRDist').value;if(g('cRUnit'))R.unit=g('cRUnit').value;if(g('cRPace'))R.pace=g('cRPace').value;if(g('cRWu'))R.wu=g('cRWu').checked;
+  document.querySelectorAll('[data-cbn]').forEach(x=>{CB.rows[+x.dataset.cbn].name=x.value});document.querySelectorAll('[data-fzn]').forEach(x=>{CB.fz.rows[+x.dataset.fzn].name=x.value});
   if(g('hxTipo'))CB.hx.tipo=g('hxTipo').value;if(g('hxMin'))CB.hx.min=g('hxMin').value;if(g('fzWu'))CB.fz.wu=g('fzWu').checked;
   document.querySelectorAll('[data-fzk]').forEach(x=>{const r=CB.fz.rows[+x.dataset.fzk];r.k=x.value});
   document.querySelectorAll('[data-fzs]').forEach(x=>{CB.fz.rows[+x.dataset.fzs].sets=x.value});document.querySelectorAll('[data-fzr]').forEach(x=>{CB.fz.rows[+x.dataset.fzr].reps=x.value});
@@ -3753,7 +3759,7 @@ function renderMiCoach(){
   if(!items.length){el.innerHTML=sc+`<div class="empty"><strong>Tu coach todavía no te manda entrenos</strong>Cuando te asigne uno, aparece aquí con la fecha y sus notas.</div>`;return}
   const today=todayKey(),now=items.filter(x=>x.date===today),next=items.filter(x=>x.date>today),past=items.filter(x=>x.date<today).reverse();
   const card=x=>{const w=x.wk||{blocks:[]},mins=w.minutes||Math.round((w.blocks||[]).reduce((a,b)=>a+(b.dur||0),0)/60);
-    const exs=[];(w.blocks||[]).forEach(b=>{if(/calentamiento|enfriamiento/i.test(b.name||''))return;b.steps.forEach(s=>{const d=ST[s.k];if(d&&s.k!=='easy'&&!exs.find(e=>e.k===s.k))exs.push({k:s.k,n:d.name,a:s.amt||d.amt})})});
+    const exs=[];(w.blocks||[]).forEach(b=>{if(/calentamiento|enfriamiento/i.test(b.name||''))return;b.steps.forEach(s=>{const d=ST[s.k];if(s.k==='_c'&&s.name){if(!exs.find(e=>e.n===s.name))exs.push({k:'_c',n:s.name,a:s.amt||''});return}if(d&&s.k!=='easy'&&!exs.find(e=>e.k===s.k))exs.push({k:s.k,n:d.name,a:s.amt||d.amt})})});
     return `<article class="hcard${x.done?' isdone':''}"><div class="hrow"><div class="hmain"><div class="hk">${esc(fmtD(new Date(x.date+'T12:00:00').getTime()))} · De ${esc(x.byNick||'tu coach')}${x.group?' · '+esc(x.group):''}</div><div class="ht">${esc(w.title||'Entreno')}</div></div><div class="htot">${mins} min</div></div>
     ${w.run?runCardHtml(w,zs,x.done):`<div class="hdet">${exs.slice(0,10).map(e=>`<span>${esc(e.n)} <b>${esc(e.a||'')}</b></span>`).join('')}</div>`}
     ${x.note?`<div class="cmsg"><span>Mensaje de tu coach</span><p>${esc(x.note)}</p></div>`:''}
@@ -4101,7 +4107,7 @@ function openPlayer(wk,source,onDone){
   Object.assign(P,{onDone:onDone||null,wk:adaptWk(wk),source,idx:0,base:0,startedAt:0,running:false,station:0,finished:false,rs:{},race:[],lastBeep:null,lastStep:0,lastKey:'',lastStrip:'',saved:false,ex:{},mark:0});const _sh=$('#pShare');if(_sh)_sh.remove();
   const isEmom=b=>b.steps.length>4&&b.steps.every(x=>x.dur===60);
   if(!P.wk.quiet)P.wk.blocks.forEach(b=>{if(b.kind!=='timed'||isEmom(b))return;const out=[];
-    b.steps.forEach((x,i)=>{const nx=b.steps[i+1];if(nx&&nx.k!==x.k&&x.dur>TR*2){out.push(Object.assign({},x,{dur:x.dur-TR}));out.push({k:'_tr',to:nx.k,dur:TR})}else out.push(x)});b.steps=out});
+    b.steps.forEach((x,i)=>{const nx=b.steps[i+1];if(nx&&nx.k!==x.k&&x.dur>TR*2){out.push(Object.assign({},x,{dur:x.dur-TR}));out.push({k:'_tr',to:nx.k,toName:nx.name,dur:TR})}else out.push(x)});b.steps=out});
   P.trans=null;P.brief=true;
   P.rounds=P.wk.blocks.map((b,i)=>b.kind==='round'?i:-1).filter(i=>i>=0);
   P.isRace=P.wk.blocks.some(b=>b.kind==='race');

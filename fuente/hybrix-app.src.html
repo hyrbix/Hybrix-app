@@ -3233,7 +3233,7 @@ function fzForm(){const ex=exList(FZEX),F=CB.fz;
 function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',fk=R.type==='fartlek';
   if(R.type==='bloques'){if(!Array.isArray(R.blocks)||!R.blocks.length)R.blocks=JSON.parse(JSON.stringify(RBDEF));
     const zo=z=>['Z1','Z2','Z3','Z4','Z5'].map(k=>`<option value="${k}"${z===k?' selected':''}>${k}</option>`).join('');
-    return `<div class="cbgrid"><label>Tipo<select id="rType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
+    return `<div class="cbgrid"><label>Tipo<select id="cRType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label></div>
     <p class="status" style="margin:0 0 8px">Arma la sesión en bloques, en orden. Ej.: 2 × 1 km en Z4, luego 3 × 2 km, luego 15 min en Z3.</p>
     <div class="rbhead"><span>#</span><span>Reps</span><span>Cada una</span><span>Zona</span><span>Ritmo</span><span>Recupera (s)</span><span></span></div>
     <ol class="rbrows">${R.blocks.map((b,i)=>`<li><b class="rbn">${i+1}</b>
@@ -3243,16 +3243,16 @@ function runForm(){const R=CB.run,iv=R.type==='intervalos'||R.type==='cuestas',f
       <label class="fzf"><span>Ritmo</span><input type="text" data-rbp="${i}" value="${esc(b.pace||'')}" placeholder="4:30" inputmode="numeric" autocomplete="off"></label>
       <label class="fzf"><span>Recupera (s)</span><input type="number" data-rbr="${i}" min="0" max="900" step="15" value="${esc(b.rec)}"></label>
       <button class="del" type="button" data-rbrm="${i}" aria-label="Quitar bloque">✕</button></li>`).join('')}</ol>
-    <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="rbAdd">+ Agregar bloque</button><label class="chk"><input type="checkbox" id="rWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
+    <div class="actions" style="margin-top:6px"><button class="btn" type="button" id="rbAdd">+ Agregar bloque</button><label class="chk"><input type="checkbox" id="cRWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
   const zs=['Z1','Z2','Z3','Z4','Z5'].map(z=>`<option value="${z}"${R.zone===z?' selected':''}>${z} · ${ZDESC[z]}</option>`).join('');
   return `<div class="cbgrid">
-    <label>Tipo<select id="rType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label>
-    ${fk?'':`<label>Zona<select id="rZone">${zs}</select></label>`}
-    ${iv?`<label>Repeticiones<input type="number" id="rReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Cada una<input type="text" id="rRep" value="${esc(R.rep)}" placeholder="800 m, 1 km o 3 min" autocomplete="off"></label><label>Recuperación (seg)<input type="number" id="rRec" min="0" max="600" step="15" value="${esc(R.rec)}"></label>`
-     :fk?`<label>Repeticiones<input type="number" id="rReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Rápido (min)<input type="number" id="rFast" min="0.5" max="10" step="0.5" value="${esc(R.fast)}"></label><label>Suave (min)<input type="number" id="rSlow" min="0.5" max="10" step="0.5" value="${esc(R.slow)}"></label>`
-     :`<label>${R.unit==='min'?'Minutos':'Kilómetros'}<input type="number" id="rDist" min="0.5" max="${R.unit==='min'?300:60}" step="0.5" value="${esc(R.dist)}"></label><label>Medir por<select id="rUnit"><option value="km"${R.unit!=='min'?' selected':''}>Distancia (km)</option><option value="min"${R.unit==='min'?' selected':''}>Tiempo (min)</option></select></label>`}
-    ${fk?'':`<label>Ritmo objetivo (opcional)<input type="text" id="rPace" value="${esc(R.pace)}" placeholder="5:30 por km" inputmode="numeric" autocomplete="off"></label>`}
-  </div><div class="cbrow0"><label class="chk"><input type="checkbox" id="rWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
+    <label>Tipo<select id="cRType">${Object.entries(RUNT).map(([k,t])=>`<option value="${k}"${R.type===k?' selected':''}>${t}</option>`).join('')}</select></label>
+    ${fk?'':`<label>Zona<select id="cRZone">${zs}</select></label>`}
+    ${iv?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Cada una<input type="text" id="cRRep" value="${esc(R.rep)}" placeholder="800 m, 1 km o 3 min" autocomplete="off"></label><label>Recuperación (seg)<input type="number" id="cRRec" min="0" max="600" step="15" value="${esc(R.rec)}"></label>`
+     :fk?`<label>Repeticiones<input type="number" id="cRReps" min="1" max="30" value="${esc(R.reps)}"></label><label>Rápido (min)<input type="number" id="cRFast" min="0.5" max="10" step="0.5" value="${esc(R.fast)}"></label><label>Suave (min)<input type="number" id="cRSlow" min="0.5" max="10" step="0.5" value="${esc(R.slow)}"></label>`
+     :`<label>${R.unit==='min'?'Minutos':'Kilómetros'}<input type="number" id="cRDist" min="0.5" max="${R.unit==='min'?300:60}" step="0.5" value="${esc(R.dist)}"></label><label>Medir por<select id="cRUnit"><option value="km"${R.unit!=='min'?' selected':''}>Distancia (km)</option><option value="min"${R.unit==='min'?' selected':''}>Tiempo (min)</option></select></label>`}
+    ${fk?'':`<label>Ritmo objetivo (opcional)<input type="text" id="cRPace" value="${esc(R.pace)}" placeholder="5:30 por km" inputmode="numeric" autocomplete="off"></label>`}
+  </div><div class="cbrow0"><label class="chk"><input type="checkbox" id="cRWu"${R.wu!==false?' checked':''}> Calentamiento y enfriamiento (trote suave)</label></div>`}
 function renderTeam(){
   const el=$('#coachTeam');if(!el)return;
   if(!isCoachUser()||!DB||!UID){el.innerHTML='';return}
@@ -3302,20 +3302,20 @@ function renderTeam(){
 }
 function readCB(){const g=id=>document.getElementById(id);if(!g('cbForm'))return;
   if(g('cbWho'))CB.who=g('cbWho').value;if(g('cbDate'))CB.date=g('cbDate').value;if(g('cbTitle'))CB.title=g('cbTitle').value;if(g('cbNote'))CB.note=g('cbNote').value;
-  const R=CB.run;if(g('rType'))R.type=g('rType').value;
-  if(Array.isArray(R.blocks)){document.querySelectorAll('[data-rbn]').forEach(x=>{R.blocks[+x.dataset.rbn].reps=+x.value||1});document.querySelectorAll('[data-rbd]').forEach(x=>{R.blocks[+x.dataset.rbd].rep=x.value});
-    document.querySelectorAll('[data-rbz]').forEach(x=>{R.blocks[+x.dataset.rbz].zone=x.value});document.querySelectorAll('[data-rbp]').forEach(x=>{R.blocks[+x.dataset.rbp].pace=x.value});document.querySelectorAll('[data-rbr]').forEach(x=>{R.blocks[+x.dataset.rbr].rec=+x.value||0})}if(g('rZone'))R.zone=g('rZone').value;if(g('rReps'))R.reps=+g('rReps').value||6;if(g('rRep'))R.rep=g('rRep').value;if(g('rRec'))R.rec=+g('rRec').value;
-  if(g('rFast'))R.fast=+g('rFast').value||1;if(g('rSlow'))R.slow=+g('rSlow').value||1;if(g('rDist'))R.dist=+g('rDist').value||5;if(g('rUnit'))R.unit=g('rUnit').value;if(g('rPace'))R.pace=g('rPace').value;if(g('rWu'))R.wu=g('rWu').checked;
-  if(g('hxTipo'))CB.hx.tipo=g('hxTipo').value;if(g('hxMin'))CB.hx.min=+g('hxMin').value||45;if(g('fzWu'))CB.fz.wu=g('fzWu').checked;
+  const R=CB.run;if(g('cRType'))R.type=g('cRType').value;
+  if(Array.isArray(R.blocks)){document.querySelectorAll('[data-rbn]').forEach(x=>{R.blocks[+x.dataset.rbn].reps=x.value});document.querySelectorAll('[data-rbd]').forEach(x=>{R.blocks[+x.dataset.rbd].rep=x.value});
+    document.querySelectorAll('[data-rbz]').forEach(x=>{R.blocks[+x.dataset.rbz].zone=x.value});document.querySelectorAll('[data-rbp]').forEach(x=>{R.blocks[+x.dataset.rbp].pace=x.value});document.querySelectorAll('[data-rbr]').forEach(x=>{R.blocks[+x.dataset.rbr].rec=x.value})}if(g('cRZone'))R.zone=g('cRZone').value;if(g('cRReps'))R.reps=g('cRReps').value;if(g('cRRep'))R.rep=g('cRRep').value;if(g('cRRec'))R.rec=g('cRRec').value;
+  if(g('cRFast'))R.fast=g('cRFast').value;if(g('cRSlow'))R.slow=g('cRSlow').value;if(g('cRDist'))R.dist=g('cRDist').value;if(g('cRUnit'))R.unit=g('cRUnit').value;if(g('cRPace'))R.pace=g('cRPace').value;if(g('cRWu'))R.wu=g('cRWu').checked;
+  if(g('hxTipo'))CB.hx.tipo=g('hxTipo').value;if(g('hxMin'))CB.hx.min=g('hxMin').value;if(g('fzWu'))CB.fz.wu=g('fzWu').checked;
   document.querySelectorAll('[data-fzk]').forEach(x=>{const r=CB.fz.rows[+x.dataset.fzk];r.k=x.value});
-  document.querySelectorAll('[data-fzs]').forEach(x=>{CB.fz.rows[+x.dataset.fzs].sets=+x.value||3});document.querySelectorAll('[data-fzr]').forEach(x=>{CB.fz.rows[+x.dataset.fzr].reps=x.value});
-  document.querySelectorAll('[data-fzl]').forEach(x=>{CB.fz.rows[+x.dataset.fzl].load=x.value});document.querySelectorAll('[data-fzd]').forEach(x=>{CB.fz.rows[+x.dataset.fzd].rest=+x.value||0});
-  if(g('cbRounds'))CB.rounds=+g('cbRounds').value||3;if(g('cbMins'))CB.mins=+g('cbMins').value||12;if(g('cbWu'))CB.wu=g('cbWu').checked;if(g('cbSrc'))CB.src=g('cbSrc').value;
+  document.querySelectorAll('[data-fzs]').forEach(x=>{CB.fz.rows[+x.dataset.fzs].sets=x.value});document.querySelectorAll('[data-fzr]').forEach(x=>{CB.fz.rows[+x.dataset.fzr].reps=x.value});
+  document.querySelectorAll('[data-fzl]').forEach(x=>{CB.fz.rows[+x.dataset.fzl].load=x.value});document.querySelectorAll('[data-fzd]').forEach(x=>{CB.fz.rows[+x.dataset.fzd].rest=x.value});
+  if(g('cbRounds'))CB.rounds=g('cbRounds').value;if(g('cbMins'))CB.mins=g('cbMins').value;if(g('cbWu'))CB.wu=g('cbWu').checked;if(g('cbSrc'))CB.src=g('cbSrc').value;
   document.querySelectorAll('[data-cbk]').forEach(s=>{CB.rows[+s.dataset.cbk].k=s.value});document.querySelectorAll('[data-cba]').forEach(s=>{CB.rows[+s.dataset.cba].amt=s.value});
   lsSet('coachdraft',CB)}
 let cbT=null;
 $('#coachTeam').addEventListener('toggle',e=>{if(e.target.id==='cbPv')CBPV=e.target.open},true);
-$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,#cbTitle,#cbDate,#rPace,#rRep,[data-fzr],[data-fzl],[data-rbd],[data-rbp]'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
+$('#coachTeam').addEventListener('input',e=>{if(e.target.id==='athQ'){ATHQ=e.target.value;clearTimeout(cbT);cbT=setTimeout(()=>{renderTeam();const q=$('#athQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},350);return}if(!e.target.closest('#cbForm'))return;CBMSG=null;readCB();if(e.target.matches('textarea,input,select'))return;clearTimeout(cbT);cbT=setTimeout(()=>{const f=document.activeElement&&document.activeElement.dataset;const keep=f&&f.cba;renderTeam();if(keep!=null){const n=document.querySelector(`[data-cba="${keep}"]`);if(n){n.focus();n.setSelectionRange(n.value.length,n.value.length)}}},700)});
 $('#coachTeam').addEventListener('change',e=>{if(!e.target.closest('#cbForm'))return;readCB();if(e.target.matches('select,input[type=checkbox],input[type=number]'))renderTeam()});
 $('#coachTeam').addEventListener('click',async e=>{
   const t=e.target;

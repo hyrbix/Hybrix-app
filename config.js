@@ -29,5 +29,5 @@ window.HX_CONFIG = {
   workerUrl: "https://hybrix.afrex-carmen.workers.dev",
 
   // 6) Strava: el "Client ID" de tu app en https://www.strava.com/settings/api
-  stravaClientId: ""
+  stravaClientId: "304634"
 };

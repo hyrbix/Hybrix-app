@@ -3715,7 +3715,16 @@ function zonesOf(z){if(!z||!(z.fcmax||z.thr))return null;const o={hr:{},pace:{}}
   ZN.forEach((k,i)=>{if(z.fcmax)o.hr[k]=[Math.round(z.fcmax*HRP[i][0]),Math.round(z.fcmax*HRP[i][1])];if(z.thr)o.pace[k]=[Math.round(z.thr/SPF[i][0]),Math.round(z.thr/SPF[i][1])]});return o}
 const zoneOfHr=(hr,zs)=>{if(!zs||!zs.hr.Z1||!hr)return -1;for(let i=4;i>=0;i--)if(hr>=zs.hr[ZN[i]][0])return i;return 0};
 const fmtPace=s=>s?fmtT(s)+'/km':'—';
-async function wpost(path,body){const r=await fetch(WURL+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'http '+r.status),{status:r.status});return j}
+async function wpost(path,body){const r=await fetch(WURL+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'http '+r.status),{status:r.status,detail:j.detail||j});return j}
+function stravaWhy(e,st){if(st==='db')return 'Se conectó con Strava pero no se pudo guardar en la base de datos. Revisa que tu cuenta esté activa.';
+  if(!e||!e.status)return 'No se pudo hablar con el servidor de Cloudflare. Revisa que el Worker esté desplegado.';
+  if(e.status===404)return 'El servidor de Cloudflare no tiene la parte de Strava. Vuelve a pegar el código del Worker y dale Deploy.';
+  const t=JSON.stringify(e.detail||'');
+  if(/client_secret/.test(t))return 'En Cloudflare falta o está mal STRAVA_CLIENT_SECRET (tipo Secret). Pégalo de nuevo y dale Deploy.';
+  if(/client_id|Application/.test(t))return 'En Cloudflare falta o está mal STRAVA_CLIENT_ID (debe ser 304634). Corrígelo y dale Deploy.';
+  if(/"code"|authorization code|invalid/i.test(t))return 'El permiso de Strava caducó o ya se usó. Toca Conectar con Strava otra vez.';
+  if(e.status===429)return 'Strava está saturado, intenta en 15 minutos.';
+  return 'No se pudo conectar Strava (error '+e.status+'). Mándale captura a Armando: '+t.slice(0,120)}
 
 /* --- atleta: conectar y sincronizar --- */
 let STRAVA=null,STRBUSY=false,STRMSG='';
@@ -3725,8 +3734,8 @@ async function stravaInit(){if(!STRAVA_ON()||!DB||!UID)return;
   const q=new URLSearchParams(location.search);
   if(q.get('state')==='hxstrava'){const code=q.get('code');try{history.replaceState(null,'',location.pathname)}catch(e){}
     if(code&&/activity:read/.test(q.get('scope')||'')){STRBUSY=true;renderMiCoach();
-      try{const t=await wpost('/strava/token',{code});STRAVA={access_token:t.access_token,refresh_token:t.refresh_token,expires_at:t.expires_at,athlete:t.athlete||null,lastSync:0};
-        await DB.doc(`data/users/${UID}/strava`).set(STRAVA);STRMSG='Strava conectado.'}catch(e){STRMSG='No se pudo conectar Strava. Intenta otra vez.'}STRBUSY=false}
+      let st='w';try{const t=await wpost('/strava/token',{code});STRAVA={access_token:t.access_token,refresh_token:t.refresh_token,expires_at:t.expires_at,athlete:t.athlete||null,lastSync:0};
+        st='db';await DB.doc(`data/users/${UID}/strava`).set(STRAVA);STRMSG='Strava conectado.'}catch(e){STRMSG=stravaWhy(e,st);if(st==='db')STRAVA=null}STRBUSY=false}
     else if(code)STRMSG='Para que funcione, deja marcada la casilla de ver tus actividades.';
     try{showView('mic')}catch(e){}}
   renderMiCoach();stravaSync(false)}
